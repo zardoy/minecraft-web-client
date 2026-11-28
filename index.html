@@ -66,7 +66,8 @@
             if (log) console.log(message)
             if (typeof message !== 'string') message = String(message)
             const loader = document.querySelector('.initial-loader')
-            if (!loader || loader.dataset.error) return
+            // the app hid the loader: it loaded, later errors are not load errors
+            if (!loader || loader.dataset.error || window.pageLoaded) return
 
             const errorDiv = loader.querySelector('.initial-loader-error')
             const contentDiv = loader.querySelector('.initial-loader-content')

@@ -1243,6 +1243,12 @@ const initialLoader = document.querySelector('.initial-loader') as HTMLElement |
 if (initialLoader) {
   initialLoader.style.opacity = '0'
   initialLoader.style.pointerEvents = 'none'
+  // index.html removes it on `transitionend`, which does not always fire (it stayed in the page on an Android phone). While it is in the
+  // page, the load error handler in index.html treats any later uncaught error as a load error (and on phones switches to #dev, which
+  // parses the bundle source maps on the main thread: a 4-5 s freeze in the middle of the game)
+  setTimeout(() => {
+    if (!initialLoader.dataset.error) initialLoader.remove()
+  }, 1000)
 }
 window.pageLoaded = true
 
