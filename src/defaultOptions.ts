@@ -2,13 +2,21 @@ import {
   RENDERER_DEFAULT_OPTIONS,
   RENDERER_OPTIONS_META
 } from 'minecraft-renderer/src/graphicsBackend/rendererDefaultOptions'
+import { detectGpuRenderer, isWeakMobileGpu } from 'minecraft-renderer/src/graphicsBackend/gpuTier'
 
 /** iPhone / iPad (an iPad asks for the desktop site and calls itself a Mac, but has a touch screen) */
 const isIosDevice = typeof navigator !== 'undefined' &&
   (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
 
+/**
+ * Low-end phones (weak mobile GPU, and a weak CPU with it) start at render distance 2. Replay of a real play.mcraft.fun walk on a
+ * Mali-G57 phone (60 FPS cap): render distance 3 had ~30 frames over 50 ms per minute and a hitch in a quarter of all seconds, render
+ * distance 2 had 2 per minute (3 % of seconds) at 56 FPS. Players who set a render distance keep theirs.
+ */
+const lowEndDevice = isWeakMobileGpu(detectGpuRenderer())
+
 export const defaultOptions = {
-  renderDistance: 3,
+  renderDistance: lowEndDevice ? 2 : 3,
   closeConfirmation: true,
   autoFullScreen: false,
   mouseRawInput: true,
