@@ -577,10 +577,6 @@
   }
 }
 
-.infoHidden {
-  display: none;
-}
-
 /* pixel icons: a 1em square centred box (the icon font's default line box sits higher than the game font) */
 .root :global([class*='pixelart-icons-font-']),
 .button :global([class*='pixelart-icons-font-']) {

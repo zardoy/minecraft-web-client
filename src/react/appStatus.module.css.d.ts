@@ -12,11 +12,11 @@ interface CssExports {
   progress: string;
   'progress-extra': string;
   'progress-info': string;
+  'progress-stall': string;
+  'progress-step': string;
   progressExtra: string;
   progressInfo: string;
-  'progress-stall': string;
   progressStall: string;
-  'progress-step': string;
   progressStep: string;
   track: string;
 }

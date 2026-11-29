@@ -280,6 +280,7 @@ const BackendRow = () => {
       title='Change Renderer (Builtin Graphics Backends)'
       choices={choices}
       value={id ?? ''}
+      arrows={false}
       onChange={value => { options.activeRenderer = value }}
     />
   </SettingRow>
@@ -401,11 +402,17 @@ const keybindingsRow = custom('Keybindings', () => <KeybindingsRow />, 'keys key
 const renderDistanceRow = custom('Render Distance', () => <RenderDistanceRow />, 'chunks view distance')
 const musicVolumeRow = custom('Music Volume', () => <MusicVolumeRow />, 'music volume')
 const visualPresetRow = custom('Visual Preset', () => <VisualPresetRow />, 'profile vanilla default maximum quality')
+/** primary pointer is a finger: phones and tablets. A touch laptop with a mouse stays a desktop. */
 const isTouchDevice = () => matchMedia('(pointer: coarse)').matches
+const isDesktopPointer = () => !isTouchDevice()
+/** Maximum turns on shadows and full-screen passes a weak GPU cannot afford, so Quick does not offer the switch. */
+const showQuickVisualPreset = () => !isWeakMobileGpu(detectGpuRenderer())
+/** the page can enter fullscreen (Android and desktop yes, many iOS browsers and blocked iframes no) */
+const canFullscreen = () => document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function'
 
 export const settingsTabs: SettingsTab[] = [
   {
-    // what people change most, repeated from the other tabs
+    // what people change most. Mouse and keys are for a pointer; touch rows are for a finger. Fullscreen follows the browser. The preset stays in Graphics.
     id: 'quick',
     label: 'Quick',
     icon: 'zap',
@@ -413,16 +420,17 @@ export const settingsTabs: SettingsTab[] = [
     items: [
       renderDistanceRow,
       { option: 'fov', text: 'Field of View', min: 30, max: 110, unit: '', tooltip: 'How wide you see. Higher shows more around you, lower looks zoomed in.' },
-      { option: 'mouseSensX', text: 'Mouse Sensitivity' },
+      custom('Mouse Sensitivity', () => <OptionRow item={{ option: 'mouseSensX', text: 'Mouse Sensitivity' }} />, 'mouse look', isDesktopPointer),
       { option: 'guiScale', max: 4, min: 1, unit: '', delayApply: true, text: 'GUI Scale', tooltip: 'Size of the whole interface. Applies when you release the slider.' },
       { option: 'volume', text: 'Master Volume' },
       musicVolumeRow,
-      visualPresetRow,
+      custom('Visual Preset', () => <VisualPresetRow />, 'profile vanilla default maximum quality', showQuickVisualPreset),
       { option: 'renderDebug', text: 'Debug Overlay', tooltip: 'Frame rate and renderer numbers in the corner.' },
       { option: 'autoJump', disableIf: ['autoParkour', true], tooltip: 'Jump up one block without pressing jump.' },
       custom('Touch Movement', () => <OptionRow item={{ option: 'touchMovementType', text: 'Touch Movement' }} />, 'touch joystick', isTouchDevice),
-      keybindingsRow,
-      custom('Auto Fullscreen', () => <FullscreenRow />, 'fullscreen exit escape keyboard lock'),
+      custom('Touch Interaction', () => <OptionRow item={{ option: 'touchInteractionType', text: 'Touch Interaction' }} />, 'touch buttons tap', isTouchDevice),
+      custom('Keybindings', () => <KeybindingsRow />, 'keys keyboard bindings', isDesktopPointer),
+      custom('Auto Fullscreen', () => <FullscreenRow />, 'fullscreen exit escape keyboard lock', canFullscreen),
     ],
   },
   {

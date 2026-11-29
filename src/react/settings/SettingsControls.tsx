@@ -1,4 +1,4 @@
-import { createContext, useContext, useId, useMemo, useRef } from 'react'
+import { createContext, useContext, useEffect, useId, useMemo, useRef, type Dispatch, type SetStateAction } from 'react'
 import { useSnapshot } from 'valtio'
 import { noCase } from 'change-case'
 import { titleCase } from 'title-case'
@@ -25,9 +25,11 @@ export interface SettingInfo {
   /** performance cost of a graphics option for its current value */
   cost?: { level: string, note: string }
   disabledReason?: string
+  /** the row that published this, so a later render of that row can refresh the bar */
+  sourceId?: string
 }
 
-export const SettingInfoContext = createContext<(info: SettingInfo | undefined) => void>(() => {})
+export const SettingInfoContext = createContext<Dispatch<SetStateAction<SettingInfo | undefined>>>(() => {})
 
 /** other views of the settings screen, opened from rows (All Settings in Advanced) */
 export type SettingsView = 'tabs' | 'changed' | 'all' | 'keybindings'
@@ -105,33 +107,35 @@ export const Segmented = ({ choices, value, onChange, disabled }: { choices: Cho
   </div>
 }
 
-/** ◀ value ▶ picker for longer lists; the value itself opens the whole list */
-export const ChoicePicker = ({ choices, value, onChange, disabled, title }: { choices: Choice[], value: string, onChange: (value: string) => void, disabled?: boolean, title: string }) => {
+/** ◀ value ▶ picker for longer lists; the value itself opens the whole list. `arrows` false: only that button changes the value. */
+export const ChoicePicker = ({ choices, value, onChange, disabled, title, arrows = true }: { choices: Choice[], value: string, onChange: (value: string) => void, disabled?: boolean, title: string, arrows?: boolean }) => {
   const labelId = useContext(RowLabelContext)
   const index = choices.findIndex(([choice]) => String(choice) === String(value))
   const step = (dir: 1 | -1) => {
     const next = choices[((index === -1 ? 0 : index) + dir + choices.length) % choices.length]
     if (next) onChange(next[0])
   }
+  const openList = async () => {
+    const labels = choices.map(([, label]) => label)
+    const picked = await showOptionsModal(title, labels, { hoveredOptionIndex: index })
+    if (!picked) return
+    onChange(choices[labels.indexOf(picked)][0])
+  }
   return <div className={`${styles.picker} settings-picker`} role='group' aria-labelledby={labelId}>
-    <button type='button' className={styles.pickerArrow} disabled={disabled} aria-label='Previous' onClick={() => step(-1)}>
+    {arrows && <button type='button' className={styles.pickerArrow} disabled={disabled} aria-label='Previous' onClick={() => step(-1)}>
       <PixelartIcon iconName='chevron-left' />
-    </button>
+    </button>}
     <button
       type='button'
       className={styles.pickerValue}
+      style={arrows ? undefined : { margin: 0 }}
       disabled={disabled}
-      onClick={async () => {
-        const labels = choices.map(([, label]) => label)
-        const picked = await showOptionsModal(title, labels, { hoveredOptionIndex: index })
-        if (!picked) return
-        onChange(choices[labels.indexOf(picked)][0])
-      }}
+      onClick={() => { void openList() }}
     >{translate(choices[index]?.[1] ?? String(value))}
     </button>
-    <button type='button' className={styles.pickerArrow} disabled={disabled} aria-label='Next' onClick={() => step(1)}>
+    {arrows && <button type='button' className={styles.pickerArrow} disabled={disabled} aria-label='Next' onClick={() => step(1)}>
       <PixelartIcon iconName='chevron-right' />
-    </button>
+    </button>}
   </div>
 }
 
@@ -159,13 +163,28 @@ export const SettingRow = ({ label, description, changed, onReset, cost, disable
   wide?: boolean
 }) => {
   const setInfo = useContext(SettingInfoContext)
+  const sourceId = useId()
   const labelId = useId()
-  const info: SettingInfo = { label: translate(label), description: description && translate(description), cost, disabledReason }
+  const descriptionText = description && translate(description)
+  const costLevel = cost?.level
+  const costNote = cost?.note
+  const info: SettingInfo = { sourceId, label: translate(label), description: descriptionText, cost, disabledReason }
+  const publish = () => setInfo(info)
+  // the bar is filled on pointer down, which is before a control's click changes the value. keep it in step with this row
+  useEffect(() => {
+    const nextLabel = translate(label)
+    const nextCost = costLevel ? { level: costLevel, note: costNote! } : undefined
+    setInfo(current => {
+      if (current?.sourceId !== sourceId) return current
+      if (current.label === nextLabel && current.description === descriptionText && current.disabledReason === disabledReason && current.cost?.level === costLevel && current.cost?.note === costNote) return current
+      return { sourceId, label: nextLabel, description: descriptionText, cost: nextCost, disabledReason }
+    })
+  }, [descriptionText, label, disabledReason, costLevel, costNote, sourceId, setInfo])
   return <div
     className={`${styles.row} ${wide ? styles.rowWide : ''} ${disabledReason ? styles.rowDisabled : ''} settings-row`}
-    onPointerEnter={() => setInfo(info)}
-    onPointerDown={() => setInfo(info)}
-    onFocus={() => setInfo(info)}
+    onPointerEnter={publish}
+    onPointerDown={publish}
+    onFocus={publish}
   >
     <div className={styles.rowLabel}>
       <span className={styles.rowLabelText} id={labelId}>{translate(label)}</span>
