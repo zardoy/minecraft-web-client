@@ -6456,8 +6456,8 @@ packages:
   prismarine-windows@2.9.0:
     resolution: {integrity: sha512-fm4kOLjGFPov7TEJRmXHoiPabxIQrG36r2mDjlNxfkcLfMHFb3/1ML6mp4iRQa7wL0GK4DIAyiBqCWoeWDxARg==}
 
-  prismarine-world@https://codeload.github.com/zardoy/prismarine-world/tar.gz/ab2146c9933eef3247c3f64446de4ccc2c484c7c:
-    resolution: {tarball: https://codeload.github.com/zardoy/prismarine-world/tar.gz/ab2146c9933eef3247c3f64446de4ccc2c484c7c}
+  prismarine-world@https://codeload.github.com/zardoy/prismarine-world/tar.gz/894aebf903b1ddc4570a8d4e3f2d632abec897a5:
+    resolution: {tarball: https://codeload.github.com/zardoy/prismarine-world/tar.gz/894aebf903b1ddc4570a8d4e3f2d632abec897a5}
     version: 3.6.3
     engines: {node: '>=8.0.0'}
 
@@ -11471,7 +11471,7 @@ snapshots:
       prismarine-nbt: 2.8.0
       prismarine-provider-anvil: https://codeload.github.com/zardoy/prismarine-provider-anvil/tar.gz/c4c47c0ffcc6cebcc85a414d73b1795cbfa2c6b9
       prismarine-windows: 2.9.0
-      prismarine-world: https://codeload.github.com/zardoy/prismarine-world/tar.gz/ab2146c9933eef3247c3f64446de4ccc2c484c7c
+      prismarine-world: https://codeload.github.com/zardoy/prismarine-world/tar.gz/894aebf903b1ddc4570a8d4e3f2d632abec897a5
       rambda: 9.4.2
       random-seed: 0.3.0
       range: 0.0.3
@@ -11507,7 +11507,7 @@ snapshots:
       prismarine-nbt: 2.8.0
       prismarine-provider-anvil: https://codeload.github.com/zardoy/prismarine-provider-anvil/tar.gz/c4c47c0ffcc6cebcc85a414d73b1795cbfa2c6b9
       prismarine-windows: 2.9.0
-      prismarine-world: https://codeload.github.com/zardoy/prismarine-world/tar.gz/ab2146c9933eef3247c3f64446de4ccc2c484c7c
+      prismarine-world: https://codeload.github.com/zardoy/prismarine-world/tar.gz/894aebf903b1ddc4570a8d4e3f2d632abec897a5
       rambda: 9.4.2
       random-seed: 0.3.0
       range: 0.0.3
@@ -14728,7 +14728,7 @@ snapshots:
       change-case: 5.4.4
       debug: 4.4.3
       prismarine-item: 1.18.0
-      prismarine-world: https://codeload.github.com/zardoy/prismarine-world/tar.gz/ab2146c9933eef3247c3f64446de4ccc2c484c7c
+      prismarine-world: https://codeload.github.com/zardoy/prismarine-world/tar.gz/894aebf903b1ddc4570a8d4e3f2d632abec897a5
     transitivePeerDependencies:
       - supports-color
 
@@ -14749,7 +14749,7 @@ snapshots:
       prismarine-recipe: 1.5.0(prismarine-registry@1.11.0)
       prismarine-registry: 1.11.0
       prismarine-windows: 2.9.0
-      prismarine-world: https://codeload.github.com/zardoy/prismarine-world/tar.gz/ab2146c9933eef3247c3f64446de4ccc2c484c7c
+      prismarine-world: https://codeload.github.com/zardoy/prismarine-world/tar.gz/894aebf903b1ddc4570a8d4e3f2d632abec897a5
       protodef: 1.18.0
       typed-emitter: 1.4.0
       uuid-1345: 1.0.2
@@ -15454,7 +15454,7 @@ snapshots:
       prismarine-registry: 1.12.0
       typed-emitter: 2.1.0
 
-  prismarine-world@https://codeload.github.com/zardoy/prismarine-world/tar.gz/ab2146c9933eef3247c3f64446de4ccc2c484c7c:
+  prismarine-world@https://codeload.github.com/zardoy/prismarine-world/tar.gz/894aebf903b1ddc4570a8d4e3f2d632abec897a5:
     dependencies:
       vec3: 0.1.10
 
