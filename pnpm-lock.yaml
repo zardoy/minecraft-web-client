@@ -358,8 +358,8 @@ importers:
         specifier: ^0.2.91
         version: 0.2.91
       minecraft-worldgen:
-        specifier: ^0.1.6
-        version: 0.1.6
+        specifier: ^0.1.7
+        version: 0.1.7
       mineflayer:
         specifier: github:zardoy/mineflayer#gen-the-master
         version: https://codeload.github.com/zardoy/mineflayer/tar.gz/51266af3b679da448978a4e54afd7e242298093b(encoding@0.1.13)
@@ -5818,11 +5818,6 @@ packages:
         optional: true
       minecraft-data:
         optional: true
-
-  minecraft-worldgen@0.1.6:
-    resolution: {integrity: sha512-Y6oMeT0DRuQMhM2VsOPjK+DXwcLEWRbFZd80tJ/eKPpQX5pJYEqbRYNL+hIzAqlQwjt0MfgJf3o35iZcHNq2xA==}
-    engines: {node: '>=18.0.0'}
-    hasBin: true
 
   minecraft-worldgen@0.1.7:
     resolution: {integrity: sha512-VjaKP7HbfiwXWP/Q4tml9VDThUuj93AL6eyz1uKp2Y0OI4hjQFkYahp88I6xTy3klPh6OfqPyiwjuP72gxuV0w==}
@@ -14704,11 +14699,6 @@ snapshots:
       - '@types/react'
       - react
       - supports-color
-
-  minecraft-worldgen@0.1.6:
-    dependencies:
-      adm-zip: 0.5.16
-      prismarine-nbt: 2.8.0
 
   minecraft-worldgen@0.1.7:
     dependencies:
