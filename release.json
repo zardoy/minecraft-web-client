@@ -1,0 +1,5 @@
+{
+  "latestTag": "v3.2.1",
+  "changelog": "\n\n## [vv3.2.1](releases/tag/vv3.2.1) - 2026-11-30\n<!-- bump-type:patch -->\n### Bug Fixes\n\n- Auto smoothness is off by default (experimental): no more 60 FPS cap on fast screens after switching windows ([#685](/issues/685))\nBumps minecraft-renderer to 0.1.156.\nCo-authored-by: Claude Opus 5.5 <noreply@anthropic.com> [`cd3f7e8`](/commit/cd3f7e802ba06b423848ce63141f692081103ce7)",
+  "previousTag": "v3.2.0"
+}
