@@ -300,14 +300,15 @@ const SettingsScreenBase = ({ group = 'main', onClose, active = true }: Props) =
             <div className={styles.content} ref={contentRef} role='tabpanel' id='settings-tabpanel' aria-labelledby={searchResults || view !== 'tabs' ? undefined : `settings-tab-${activeTab}`}>
               {content}
             </div>
-            <div className={`${styles.info} ${!info && isMobile() ? styles.infoHidden : ''}`} aria-live='polite'>
+            {/* the bar stays put on touch: there is no hover, and showing it only after a tap jumps the list */}
+            <div className={styles.info} aria-live='polite'>
               {info
                 ? <>
                   <span className={styles.infoTitle}>{info.label}</span>
                   {info.cost && <span className={styles.infoCost}> · {info.cost.note}</span>}
                   {info.description && <span className={styles.infoText}>{info.description}</span>}
                 </>
-                : <span className={styles.infoHint}>{translate('Point at a setting to see what it does. Type to search.')}</span>}
+                : <span className={styles.infoHint}>{translate(isMobile() ? 'Tap a setting to see what it does.' : 'Point at a setting to see what it does. Type to search.')}</span>}
             </div>
           </div>
         </div>

@@ -28,7 +28,6 @@ interface CssExports {
   headerButton: string;
   info: string;
   infoCost: string;
-  infoHidden: string;
   infoHint: string;
   infoText: string;
   infoTitle: string;

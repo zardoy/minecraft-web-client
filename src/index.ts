@@ -859,13 +859,21 @@ export async function connect (connectOptions: ConnectOptions) {
           }
         })
       })
-      await appViewer.resourcesManager.promiseAssetsReady
     }
     if (appStatusState.isError) return
 
     if (!appViewer.resourcesManager.currentResources?.itemsRenderer) {
       await appViewer.resourcesManager.updateAssetsData({})
     }
+    // The block and item icons (GUI atlas) start right after the textures, usually before connecting. Waiting for them here keeps that
+    // work off the first seconds of play; it is normally done by now (about 1 s on a Mali-G57 phone).
+    const iconsWaitStart = performance.now()
+    await appViewer.resourcesManager.promiseAssetsReady.catch(err => {
+      console.warn('GUI icons failed', err)
+    })
+    console.log(`GUI icons waited ${Math.round(performance.now() - iconsWaitStart)} ms before showing the world`)
+    // the player may have disconnected while waiting
+    if (ended || appStatusState.isError) return
 
     const loadWorldStart = Date.now()
     console.log('try to focus window')
@@ -1235,6 +1243,12 @@ const initialLoader = document.querySelector('.initial-loader') as HTMLElement |
 if (initialLoader) {
   initialLoader.style.opacity = '0'
   initialLoader.style.pointerEvents = 'none'
+  // index.html removes it on `transitionend`, which does not always fire (it stayed in the page on an Android phone). While it is in the
+  // page, the load error handler in index.html treats any later uncaught error as a load error (and on phones switches to #dev, which
+  // parses the bundle source maps on the main thread: a 4-5 s freeze in the middle of the game)
+  setTimeout(() => {
+    if (!initialLoader.dataset.error) initialLoader.remove()
+  }, 1000)
 }
 window.pageLoaded = true
 
