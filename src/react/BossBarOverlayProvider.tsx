@@ -40,7 +40,7 @@ export default () => {
   return (
     <div className={`bossBars ${currentTouch ? 'mobile' : ''}`} id="bossBars">
       {[...bossBars.values()].map(bar => (
-        <BossBar key={`${bar.entityUUID}-${bar.lastUpdated}`} bar={bar} />
+        <BossBar key={bar.entityUUID} bar={bar} />
       ))}
     </div>
   )
