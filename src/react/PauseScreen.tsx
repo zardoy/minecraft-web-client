@@ -18,14 +18,15 @@ import {
 } from '../globalState'
 import { fsState } from '../loadSave'
 import { disconnect } from '../flyingSquidUtils'
-import { openGithub, pointerLock } from '../utils'
-import { setLoadingScreenStatus, lastConnectOptions } from '../appStatus'
+import { pointerLock } from '../utils'
+import { setLoadingScreenStatus } from '../appStatus'
 import { closeWan, openToWanAndCopyJoinLink, getJoinLink } from '../localServerMultiplayer'
 import { collectFilesToCopy, fileExistsAsyncOptimized, mkdirRecursive, uniqueFileNameFromWorldName } from '../browserfs'
 import { appQueryParams } from '../appParams'
 import { downloadPacketsReplay, packetsRecordingState } from '../packetsReplay/packetsReplayLegacy'
 import { options } from '../optionsStorage'
 import { joinVoiceChat, leaveVoiceChat } from '../voice/voiceChat'
+import { openEmailBugReport, openGithubBugReport } from '../bugReport'
 import { useIsModalActive } from './utilsApp'
 import { showOptionsModal } from './SelectOption'
 import Button from './Button'
@@ -325,8 +326,6 @@ export default () => {
               className="button"
               style={{ width: '98px' }}
               onClick={async () => {
-                const platform = (navigator as any).userAgentData?.platform ?? navigator.platform
-                const body = `Version: ${window.location.hostname}\nServer: ${lastConnectOptions.value?.server ?? '<not a server>'}\nPlatform: ${platform}\nWebsite: ${window.location.href}`
                 const currentHost = window.location.hostname
                 const options = [
                   'GitHub (please use it if you can)',
@@ -339,10 +338,10 @@ export default () => {
 
                 switch (action) {
                   case 'GitHub (please use it if you can)':
-                    openGithub(`/issues/new?body=${encodeURIComponent(body)}&title=${encodeURIComponent('[Bug Report] <describe your issue here>')}&labels=bug`)
+                    openGithubBugReport()
                     break
                   case 'Email': {
-                    window.location.href = `mailto:support@mcraft.fun?body=${encodeURIComponent(body)}`
+                    openEmailBugReport()
                     break
                   }
                   case 'Try Beta Version': {
