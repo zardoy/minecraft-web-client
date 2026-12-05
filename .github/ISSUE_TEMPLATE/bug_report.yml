@@ -1,0 +1,43 @@
+name: Bug report
+description: Something in the game doesn't work or works badly
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Describe the problem in your own words. What did you do, what did you see, and what did you expect instead? Screenshots and videos help a lot (drag them in here).
+      placeholder: "When I walk forward the player moves very slowly and jumping only works every few seconds. Started today, worked fine yesterday."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How to make it happen again
+      description: The steps that lead to the problem, if you know them.
+      placeholder: |
+        1. Open mcraft.fun and join play.mcraft.fun
+        2. Walk around for a minute
+        3. ...
+  - type: dropdown
+    id: how-often
+    attributes:
+      label: How often does it happen?
+      options:
+        - Every time
+        - Sometimes
+        - Happened once
+  - type: input
+    id: device
+    attributes:
+      label: Device and browser
+      description: Filled in for you when you report from the game. Otherwise tell us what you play on.
+      placeholder: "Chromebook, Chrome 131 / iPhone 13, Safari / Windows laptop, Firefox"
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Diagnostics
+      description: Filled in for you when you report from the game (Esc > Report Problem). Leave it as it is.
+      render: text
