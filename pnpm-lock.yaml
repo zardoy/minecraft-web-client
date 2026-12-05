@@ -86,12 +86,12 @@ importers:
       '@zenfs/core':
         specifier: ^2.9.0
         version: 2.9.0
+      '@zenfs/dom':
+        specifier: ^1.2.14
+        version: 1.2.14(@zenfs/core@2.9.0)(kerium@1.5.0)(utilium@3.13.0)
       adm-zip:
         specifier: ^0.5.12
         version: 0.5.16
-      browserfs:
-        specifier: github:zardoy/browserfs#build
-        version: https://codeload.github.com/zardoy/browserfs/tar.gz/e60ca69e74888e057a96a468afe1d62347d3f56f
       change-case:
         specifier: ^5.1.2
         version: 5.4.4
@@ -140,6 +140,9 @@ importers:
       jszip:
         specifier: ^3.10.1
         version: 3.10.1
+      kerium:
+        specifier: ^1.5.0
+        version: 1.5.0
       lil-gui:
         specifier: ^0.21.0
         version: 0.21.0
@@ -3250,6 +3253,14 @@ packages:
     engines: {node: '>= 18'}
     hasBin: true
 
+  '@zenfs/dom@1.2.14':
+    resolution: {integrity: sha512-Uc6pUuE/kAc9X3VCgRHmEpusBludbllU4BA/yKED3OwtZzyx8kDPU1QqnJBREB+dfgT1TfIXvxf4pA16WotB5w==}
+    engines: {node: '>= 22'}
+    peerDependencies:
+      '@zenfs/core': ^2.7.3
+      kerium: ^1.5.0
+      utilium: ^3.0.0
+
   '@zenfs/streams@1.0.2':
     resolution: {integrity: sha512-qSq9tgDe7kG6i5L6IA9yVgKXjggO2tJb1SehQsSRnA7vP3VQqnyo7wNFK+DthEetM2dK+YXkqmgjrE67lQkoqg==}
     engines: {node: '>= 22'}
@@ -3537,10 +3548,6 @@ packages:
 
   browser-assert@1.2.1:
     resolution: {integrity: sha512-nfulgvOR6S4gt9UKCeGJOuSGBPGiFT6oQ/2UBnvTY/5aQ1PnksW72fhZkM30DzoRRv2WpwZf1vHHEr3mtuXIWQ==}
-
-  browserfs@https://codeload.github.com/zardoy/browserfs/tar.gz/e60ca69e74888e057a96a468afe1d62347d3f56f:
-    resolution: {tarball: https://codeload.github.com/zardoy/browserfs/tar.gz/e60ca69e74888e057a96a468afe1d62347d3f56f}
-    version: 2.0.0-zardoy
 
   browserify-aes@1.2.0:
     resolution: {integrity: sha512-+7CHXqGuspUn/Sl5aO7Ea0xWGAtETPXNSAjHo48JfLdPWcMng33Xe4znFvQweqc/uzk5zSOI3H52CYnjCfb5hA==}
@@ -11551,6 +11558,12 @@ snapshots:
       memium: 1.1.2
       utilium: 3.13.0
 
+  '@zenfs/dom@1.2.14(@zenfs/core@2.9.0)(kerium@1.5.0)(utilium@3.13.0)':
+    dependencies:
+      '@zenfs/core': 2.9.0
+      kerium: 1.5.0
+      utilium: 3.13.0
+
   '@zenfs/streams@1.0.2':
     dependencies:
       '@types/node': 26.6.6
@@ -11887,10 +11900,6 @@ snapshots:
   brorand@1.1.0: {}
 
   browser-assert@1.2.1: {}
-
-  browserfs@https://codeload.github.com/zardoy/browserfs/tar.gz/e60ca69e74888e057a96a468afe1d62347d3f56f:
-    dependencies:
-      async: 2.6.4
 
   browserify-aes@1.2.0:
     dependencies:
@@ -15347,8 +15356,6 @@ snapshots:
       mojangson: 2.0.4
       prismarine-nbt: 2.8.0
       prismarine-registry: 1.12.0
-    transitivePeerDependencies:
-      - supports-color
 
   prismarine-chat@1.13.0:
     dependencies:
@@ -15443,6 +15450,8 @@ snapshots:
       prismarine-item: 1.18.0
       prismarine-registry: 1.12.0
       typed-emitter: 2.1.0
+    transitivePeerDependencies:
+      - supports-color
 
   prismarine-world@https://codeload.github.com/zardoy/prismarine-world/tar.gz/894aebf903b1ddc4570a8d4e3f2d632abec897a5:
     dependencies:

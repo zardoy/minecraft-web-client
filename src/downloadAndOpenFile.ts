@@ -1,5 +1,5 @@
 import prettyBytes from 'pretty-bytes'
-import { openWorldFromHttpDir, openWorldZip } from './browserfs'
+import { openWorldFromHttpDir, openWorldZip } from './fileSystem'
 import { getResourcePackNames, installResourcepackPack, resourcePackState, updateTexturePackInstalledState } from './resourcePack'
 import { setLoadingScreenStatus } from './appStatus'
 import { appQueryParams, appQueryParamsArray } from './appParams'

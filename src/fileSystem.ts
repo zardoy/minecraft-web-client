@@ -1,11 +1,12 @@
 import { join } from 'path'
-import { promisify } from 'util'
+import { Buffer } from 'buffer'
+import process from 'process'
 import fs from 'fs'
 import sanitizeFilename from 'sanitize-filename'
 import { oneOf } from '@zardoy/utils'
-import * as browserfs from 'browserfs'
-import { configure, promises as zenFsPromises, umount } from '@zenfs/core'
+import { InMemory, mount, promises as zenFsPromises, resolveMountConfig, umount, type Backend, type MountConfiguration } from '@zenfs/core'
 import { Zip } from '@zenfs/archives'
+import { IndexedDB, WebAccess } from '@zenfs/dom'
 import { options, resetOptions } from './optionsStorage'
 
 import { fsState, loadSave } from './loadSave'
@@ -20,165 +21,201 @@ import { showNotification } from './react/NotificationProvider'
 import { showOptionsModal } from './react/SelectOption'
 import { resetAppStorage } from './react/appStorageProvider'
 import { ConnectOptions } from './connect'
-// Google Drive world provider: DISABLED (commented out). Nobody uses it; it was a custom BrowserFS-only backend (google-drive-browserfs) and is NOT migrated to ZenFS (issue #113).
-// const { GoogleDriveFileSystem } = require('google-drive-browserfs/src/backends/GoogleDrive')
+import { HttpDirFS, type HttpDirIndex } from './fsHttpDir'
+import { migrateFromBrowserFs } from './fsMigration'
 
-browserfs.install(window)
-const defaultMountablePoints = {
-  '/data': { fs: 'IndexedDB' },
-  '/temp': { fs: 'InMemory' }
+// The file system is ZenFS (issue #113, it replaced BrowserFS). Mounts:
+// /data         saved worlds and resource packs (IndexedDB, persistent)
+// /temp         in-memory scratch space (and the root / itself is in memory)
+// /world        the opened zip / folder / HTTP world (mounted while one is open)
+// /export       a folder picked for exporting worlds
+// /resourcepack the server resource pack zip (read-only)
+
+// BrowserFS (the previous fs) set these globals, keep them for code that reads them from window
+window.Buffer = Buffer
+window.process = process
+
+/** IndexedDB database of /data. BrowserFS used `browserfs` with another format, see fsMigration.ts. */
+const DATA_STORE_NAME = 'zenfs-data'
+
+/** Keeps nothing: ZenFS's IndexedDB backend would otherwise keep every record it reads or writes in memory for good (big worlds on phones). Its async API doesn't need it. */
+class NoRetainMap<K, V> extends Map<K, V> {
+  set (_key: K, _value: V) {
+    return this
+  }
 }
-const fallbackMountablePoints = {
-  '/temp': { fs: 'InMemory' }
+
+/** Mounts a file system at `point`, replacing what was mounted there. */
+const mountAt = async <T extends Backend>(point: string, config: MountConfiguration<T>) => {
+  const fileSystem = await resolveMountConfig(config)
+  unmount(point)
+  mount(point, fileSystem)
 }
-// paths served by ZenFS (the newer fs, issue #113) instead of BrowserFS. /resourcepack is a read-only mount of the server resource pack zip (see mountServerResourcePack),
-// so the pack is never copied file by file
-const newFsMounts = [
-  '/resourcepack'
-]
-browserfs.configure({
-  fs: 'MountableFileSystem',
-  options: defaultMountablePoints,
-}, async (e) => {
-  if (e) {
-    browserfs.configure({
-      fs: 'MountableFileSystem',
-      options: fallbackMountablePoints,
-    }, async (e2) => {
-      if (e2) {
-        showNotification('Unknown FS error, cannot continue', e2.message, true)
-        throw e2
-      }
-      showNotification('Failed to access device storage', `Check you have free space. ${e.message}`, true)
-      miscUiState.fsReady = true
-      miscUiState.singleplayerAvailable = false
-    })
+
+const unmount = (point: string) => {
+  try {
+    umount(point)
+  } catch {
+    // not mounted
+  }
+}
+
+const mountData = async () => {
+  const dataFs = await resolveMountConfig({ backend: IndexedDB, storeName: DATA_STORE_NAME, disableAsyncCache: true })
+  const { store } = dataFs as unknown as { store?: { cache?: Map<unknown, unknown>, flags?: string[] } }
+  if (!store) throw new Error('Unexpected ZenFS IndexedDB backend: no store')
+  store.cache = new NoRetainMap()
+  // An IndexedDB transaction is all-or-nothing. Without this flag ZenFS never waits for it to commit, so a write resolved before it was saved
+  // and a reload right after (leaving a world saves, then reloads the page) lost it. Also skips ZenFS's own rollback copy of every overwritten file.
+  store.flags = [...store.flags ?? [], 'atomic']
+  await mountAt('/data', dataFs)
+}
+
+const initFs = async () => {
+  await mountAt('/temp', { backend: InMemory })
+  try {
+    await mountData()
+  } catch (err) {
+    console.error('Failed to mount /data', err)
+    showNotification('Failed to access device storage', `Check you have free space. ${err.message}`, true)
+    miscUiState.singleplayerAvailable = false
+    miscUiState.fsReady = true
     return
+  }
+  try {
+    const moved = await migrateFromBrowserFs((done, total) => {
+      if (total) setLoadingScreenStatus(`Moving saved worlds to the new storage (${done}/${total})`)
+    })
+    if (moved) showNotification('Saved worlds moved to the new storage', `${moved} files`)
+  } catch (err) {
+    console.error('Failed to move saved data from BrowserFS', err)
+    showNotification('Could not move all saved worlds to the new storage', `${err.message}. Nothing was deleted, it will try again on the next start.`, true)
+  } finally {
+    setLoadingScreenStatus(undefined)
   }
   await updateTexturePackInstalledState()
   miscUiState.fsReady = true
   miscUiState.singleplayerAvailable = true
+}
+
+void initFs().catch(err => {
+  showNotification('Unknown FS error, cannot continue', err.message, true)
+  throw err
 })
 
 export const forceCachedDataPaths = {}
 export const forceRedirectPaths = {}
 
 window.fs = fs
-//@ts-expect-error
-fs.promises = new Proxy(Object.fromEntries(['readFile', 'writeFile', 'stat', 'mkdir', 'rmdir', 'unlink', 'rename', /* 'copyFile',  */'readdir'].map(key => [key, promisify(fs[key])])), {
-  get (target, p: string, receiver) {
-    if (!target[p]) throw new Error(`Not implemented fs.promises.${p}`)
-    return (...args) => {
-      // browser fs bug: if path doesn't start with / dirname will return . which would cause infinite loop, so we need to normalize paths
-      if (typeof args[0] === 'string' && !args[0].startsWith('/')) args[0] = '/' + args[0]
-      const toRemap = Object.entries(forceRedirectPaths).find(([from]) => args[0].startsWith(from))
-      if (toRemap) {
-        args[0] = args[0].replace(toRemap[0], toRemap[1])
+
+const isReadonlyPath = (path: string) => fsState.isReadonly && !(path.startsWith('/data') && !fsState.inMemorySave) // allow copying worlds from external providers such as zip
+
+const normalizePath = (path: string) => {
+  // a path that doesn't start with / is resolved from the root
+  if (!path.startsWith('/')) path = '/' + path
+  const toRemap = Object.entries(forceRedirectPaths).find(([from]) => path.startsWith(from))
+  if (toRemap) path = path.replace(toRemap[0], toRemap[1] as string)
+  return path
+}
+
+const openFileHandle = async (path: string, flags = 'r', mode?: number) => {
+  path = normalizePath(path)
+  const readonly = isReadonlyPath(path)
+  // read-only, zip and http worlds throw otherwise
+  const handle = await zenFsPromises.open(path, readonly ? 'r' : flags, mode)
+  return {
+    // for debugging
+    fd: handle.fd,
+    filename: path,
+    async read (...args: Parameters<typeof handle.read>) {
+      fsState.openReadOperations++
+      try {
+        return await handle.read(...args)
+      } finally {
+        fsState.openReadOperations--
       }
+    },
+    async write (...args: Parameters<typeof handle.write>) {
+      // todo it results in world corruption on interactions eg block placements
+      if (readonly) return { buffer: args[0], bytesWritten: 0 }
+      fsState.openWriteOperations++
+      try {
+        return await handle.write(...args)
+      } finally {
+        fsState.openWriteOperations--
+      }
+    },
+    async stat () {
+      return handle.stat()
+    },
+    async close () {
+      await handle.close()
+    }
+  }
+}
+
+/**
+ * writeFile that never leaves a half-written file: ZenFS truncates and writes in separate transactions, so a tab closed in between
+ * (e.g. during an autosave) left an empty level.dat and a world that doesn't load. Writes a temp file next to it, then renames it over
+ * the target in one transaction. Only for /data (IndexedDB): folder handles may not support renames.
+ */
+const writeFileAtomic = async (path: string, data: Parameters<typeof zenFsPromises.writeFile>[1], options?: Parameters<typeof zenFsPromises.writeFile>[2]) => {
+  const flag = typeof options === 'object' && options ? options.flag : undefined
+  if (!path.startsWith('/data/') || (flag && flag !== 'w')) return zenFsPromises.writeFile(path, data, options)
+  const slash = path.lastIndexOf('/')
+  const tempPath = `${path.slice(0, slash)}/.${path.slice(slash + 1)}.${Math.random().toString(36).slice(2, 8)}.tmp`
+  try {
+    await zenFsPromises.writeFile(tempPath, data, options)
+    await zenFsPromises.rename(tempPath, path)
+  } catch (err) {
+    await zenFsPromises.unlink(tempPath).catch(() => { })
+    throw err
+  }
+}
+
+const promisesMethods = ['readFile', 'writeFile', 'stat', 'lstat', 'mkdir', 'rmdir', 'rm', 'unlink', 'rename', 'readdir', 'copyFile', 'access', 'utimes'] as const
+
+//@ts-expect-error
+fs.promises = new Proxy(Object.fromEntries(promisesMethods.map(key => [key, zenFsPromises[key].bind(zenFsPromises)])) as Record<string, (...args: any[]) => Promise<any>>, {
+  get (target, p: string) {
+    if (p === 'open') return openFileHandle
+    if (!target[p]) throw new Error(`Not implemented fs.promises.${p}`)
+    return async (...args) => {
+      if (typeof args[0] === 'string') args[0] = normalizePath(args[0])
       // Write methods
       // todo issue one-time warning (in chat I guess)
-      const readonly = fsState.isReadonly && !(args[0].startsWith('/data') && !fsState.inMemorySave) // allow copying worlds from external providers such as zip
-      if (readonly) {
+      if (typeof args[0] === 'string' && isReadonlyPath(args[0])) {
         if (oneOf(p, 'readFile', 'writeFile') && forceCachedDataPaths[args[0]]) {
           if (p === 'readFile') {
-            return Promise.resolve(forceCachedDataPaths[args[0]])
+            return forceCachedDataPaths[args[0]]
           } else if (p === 'writeFile') {
             forceCachedDataPaths[args[0]] = args[1]
             console.debug('Skipped writing to readonly fs', args[0])
-            return Promise.resolve()
+            return
           }
         }
-        // fs.promises always returns a promise. A bare return is `undefined`, and callers such as
-        // flying-squid `writeFile(...).catch(...)` throw when a zip world is read-only.
-        if (oneOf(p, 'writeFile', 'mkdir', 'rename')) return Promise.resolve()
-      }
-      if (p === 'open' && fsState.isReadonly) {
-        args[1] = 'r' // read-only, zipfs throw otherwise
+        if (oneOf(p, 'writeFile', 'mkdir', 'rename')) return
       }
       if (p === 'readFile') {
         fsState.openReadOperations++
       } else if (p === 'writeFile') {
         fsState.openWriteOperations++
       }
-      const fsPromises = typeof args[0] === 'string' && newFsMounts.some(m => args[0] === m || args[0].startsWith(m + '/')) ? zenFsPromises : target
-      return fsPromises[p](...args).finally(() => {
+      try {
+        if (p === 'writeFile') return await writeFileAtomic(args[0], args[1], args[2])
+        return await target[p](...args)
+      } finally {
         if (p === 'readFile') {
           fsState.openReadOperations--
         } else if (p === 'writeFile') {
           fsState.openWriteOperations--
         }
-      })
+      }
     }
   }
 })
-//@ts-expect-error
-fs.promises.open = async (...args) => {
-  //@ts-expect-error
-  const fd = await promisify(fs.open)(...args)
-  return {
-    ...Object.fromEntries(['read', 'write', 'close'].map(x => [x, async (...args) => {
-      return new Promise(resolve => {
-        // todo it results in world corruption on interactions eg block placements
-        if (x === 'write' && fsState.isReadonly) {
-          resolve({ buffer: Buffer.from([]), bytesRead: 0 })
-          return
-        }
 
-        if (x === 'read') {
-          fsState.openReadOperations++
-        } else if (x === 'write' || x === 'close') {
-          fsState.openWriteOperations++
-        }
-        fs[x](fd, ...args, (err, bytesRead, buffer) => {
-          if (x === 'read') {
-            fsState.openReadOperations--
-          } else if (x === 'write' || x === 'close') {
-            // todo that's not correct
-            fsState.openWriteOperations--
-          }
-          if (err) throw err
-          // todo if readonly probably there is no need to open at all (return some mocked version - check reload)?
-          if (x === 'write' && !fsState.isReadonly) {
-            // flush data, though alternatively we can rely on close in unload
-            fs.fsync(fd, () => { })
-          }
-          resolve({ buffer, bytesRead })
-        })
-      })
-    }])),
-    // for debugging
-    fd,
-    filename: args[0],
-    async close () {
-      return new Promise<void>(resolve => {
-        fs.close(fd, (err) => {
-          if (err) {
-            throw err
-          } else {
-            resolve()
-          }
-        })
-      })
-    }
-  }
-}
-
-// for testing purposes, todo move it to core patch
-const removeFileRecursiveSync = (path) => {
-  for (const file of fs.readdirSync(path)) {
-    const curPath = join(path, file)
-    if (fs.lstatSync(curPath).isDirectory()) {
-      // recurse
-      removeFileRecursiveSync(curPath)
-      fs.rmdirSync(curPath)
-    } else {
-      // delete file
-      fs.unlinkSync(curPath)
-    }
-  }
-}
-
-window.removeFileRecursiveSync = removeFileRecursiveSync
+window.removeFileRecursive = removeFileRecursiveAsync
 
 export const mkdirRecursive = async (path: string) => {
   const parts = path.split('/')
@@ -223,23 +260,7 @@ export const mountExportFolder = async () => {
     throw err
   }
   if (!handle) return false
-  await new Promise<void>(resolve => {
-    browserfs.configure({
-      fs: 'MountableFileSystem',
-      options: {
-        ...defaultMountablePoints,
-        '/export': {
-          fs: 'FileSystemAccess',
-          options: {
-            handle
-          }
-        }
-      },
-    }, (e) => {
-      if (e) throw e
-      resolve()
-    })
-  })
+  await mountAt('/export', { backend: WebAccess, handle, disableAsyncCache: true })
   return true
 }
 
@@ -310,58 +331,25 @@ export async function removeFileRecursiveAsync (path, removeDirectoryItself = tr
 
 /** Mount a folder (File System Access handle) at /world. Writes need readwrite permission on the handle, reads don't. */
 export const mountWorldDirectoryHandle = async (directoryHandle: FileSystemDirectoryHandle) => {
-  await new Promise<void>((resolve, reject) => {
-    browserfs.configure({
-      fs: 'MountableFileSystem',
-      options: {
-        ...defaultMountablePoints,
-        '/world': {
-          fs: 'FileSystemAccess',
-          options: {
-            handle: directoryHandle
-          }
-        }
-      },
-    }, (e) => {
-      if (e) reject(e)
-      else resolve()
-    })
-  })
+  // disableAsyncCache: don't copy the whole folder into memory (only the async fs API works on it then)
+  await mountAt('/world', { backend: WebAccess, handle: directoryHandle, disableAsyncCache: true })
 }
 
 /** Mount a zip (read only) at /world. */
 export const mountWorldZip = async (file: File | ArrayBuffer, name = file['name']) => {
-  const zipData = Buffer.from(file instanceof File ? (await file.arrayBuffer()) : file)
-  await new Promise<void>((resolve, reject) => {
-    browserfs.configure({
-      fs: 'MountableFileSystem',
-      options: {
-        ...defaultMountablePoints,
-        '/world': {
-          fs: 'ZipFS',
-          options: {
-            zipData,
-            name
-          }
-        }
-      },
-    }, (e) => {
-      if (e) reject(e)
-      else resolve()
-    })
-  })
+  const data = file instanceof File ? await file.arrayBuffer() : file
+  await mountAt('/world', { backend: Zip, data, name })
 }
 
 export const tryToDetectResourcePack = async () => {
   const askInstall = async () => {
-    // todo investigate browserfs read errors
     showNotification('Resource pack detected', 'Install resource packs from Options > Resource Packs for now.')
     // if (confirm('Resource pack detected, do you want to install it?')) {
     //   await installTexturePackFromHandle()
     // }
   }
 
-  if (fs.existsSync('/world/pack.mcmeta')) {
+  if (await existsViaStats('/world/pack.mcmeta')) {
     await askInstall()
     return true
   }
@@ -377,14 +365,8 @@ export const tryToDetectResourcePack = async () => {
 
 export const possiblyCleanHandle = (callback = () => { }) => {
   if (!fsState.saveLoaded) {
-    // todo clean handle
-    browserfs.configure({
-      fs: 'MountableFileSystem',
-      options: defaultMountablePoints,
-    }, (e) => {
-      callback()
-      if (e) throw e
-    })
+    unmount('/world')
+    callback()
   }
 }
 
@@ -538,24 +520,7 @@ export const openWorldFromHttpDir = async (fileDescriptorUrls: string[]/*  | und
     break
   }
   if (!index) throw new Error(`The provided mapDir file is not valid descriptor file! ${fileDescriptorUrls.join(', ')}`)
-  await new Promise<void>(async resolve => {
-    browserfs.configure({
-      fs: 'MountableFileSystem',
-      options: {
-        ...defaultMountablePoints,
-        '/world': {
-          fs: 'HTTPRequest',
-          options: {
-            index,
-            baseUrl
-          }
-        }
-      },
-    }, (e) => {
-      if (e) throw e
-      resolve()
-    })
-  })
+  await mountAt('/world', new HttpDirFS(index as HttpDirIndex, baseUrl))
 
   fsState.saveLoaded = false
   fsState.isReadonly = true
@@ -568,20 +533,11 @@ export const openWorldFromHttpDir = async (fileDescriptorUrls: string[]/*  | und
 
 /** Mounts a resource pack zip read-only at /resourcepack (ZenFS), replacing the previous one. Nothing is extracted or copied. */
 export const mountServerResourcePack = async (file: ArrayBuffer) => {
-  unmountServerResourcePack()
-  await configure({
-    mounts: {
-      '/resourcepack': { backend: Zip, data: file },
-    },
-  })
+  await mountAt('/resourcepack', { backend: Zip, data: file })
 }
 
 export const unmountServerResourcePack = () => {
-  try {
-    umount('/resourcepack')
-  } catch {
-    // not mounted
-  }
+  unmount('/resourcepack')
 }
 
 // todo rename method
@@ -594,13 +550,14 @@ const openWorldZipInner = async (file: File | ArrayBuffer, name = file['name'], 
   fsState.inMemorySave = false
   fsState.remoteBackend = false
 
-  if (fs.existsSync('/world/level.dat')) {
+  if (await existsViaStats('/world/level.dat')) {
     await loadSave()
   } else {
-    const dirs = fs.readdirSync('/world')
+    const dirs = await fs.promises.readdir('/world')
     const availableWorlds: string[] = []
     for (const dir of dirs) {
-      if (fs.existsSync(`/world/${dir}/level.dat`)) {
+      // eslint-disable-next-line no-await-in-loop
+      if (await existsViaStats(`/world/${dir}/level.dat`)) {
         availableWorlds.push(dir)
       }
     }
