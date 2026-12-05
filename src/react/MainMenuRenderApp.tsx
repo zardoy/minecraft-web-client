@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { activeModalStack, miscUiState, openOptionsMenu, showModal } from '../globalState'
 import { openGithub } from '../utils'
 import { setLoadingScreenStatus } from '../appStatus'
-import { openFilePicker, copyFilesAsync, mkdirRecursive, removeFileRecursiveAsync } from '../browserfs'
+import { openFilePicker, copyFilesAsync, mkdirRecursive, removeFileRecursiveAsync } from '../fileSystem'
 import { pickWorldDirectory } from '../worldDrop/droppedWorld'
 
 import { hadModsActivated } from '../clientMods'

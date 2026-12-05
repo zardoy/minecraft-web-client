@@ -1,7 +1,7 @@
 import fs from 'fs'
 import { proxy, ref } from 'valtio'
 import { parse as parseYaml } from 'yaml'
-import { mountWorldDirectoryHandle, mountWorldZip, possiblyCleanHandle, tryToDetectResourcePack } from '../browserfs'
+import { mountWorldDirectoryHandle, mountWorldZip, possiblyCleanHandle, tryToDetectResourcePack } from '../fileSystem'
 import { fsState, getPlayableVersion, loadSave, longArrayToNumber, readLevelDat } from '../loadSave'
 import { hideCurrentModal, isGameActive, showModal } from '../globalState'
 import { showNotification } from '../react/NotificationProvider'
