@@ -99,3 +99,23 @@ export const describeUserAgent = (userAgent: string, platformHint?: string, mode
   }
   return [model ? `${os} (${model})` : os, browser].filter(Boolean).join(', ') || ua.slice(0, 80)
 }
+
+type KeybindingOverrides = Record<string, Record<string, { keys?: string[], gamepad?: string[] } | undefined> | undefined>
+
+/** "none" or the changed binds, e.g. "general.jump keys=[KeyX]; general.forward gamepad=[]" (empty list = bind removed) */
+export const formatKeybindingOverrides = (overrides: KeybindingOverrides | undefined, maxLength = 600) => {
+  const changes: string[] = []
+  for (const [group, commands] of Object.entries(overrides ?? {})) {
+    for (const [command, override] of Object.entries(commands ?? {})) {
+      if (!override) continue
+      const parts = [
+        override.keys ? `keys=[${override.keys.join(',')}]` : '',
+        override.gamepad ? `gamepad=[${override.gamepad.join(',')}]` : ''
+      ].filter(Boolean)
+      if (parts.length) changes.push(`${group}.${command} ${parts.join(' ')}`)
+    }
+  }
+  if (!changes.length) return 'none (defaults)'
+  const text = `${changes.length} changed: ${changes.join('; ')}`
+  return text.length > maxLength ? `${text.slice(0, maxLength)}…` : text
+}

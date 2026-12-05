@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_URL_LENGTH, buildBugReportUrl, describeUserAgent, formatDiagnostics, type BugReportInfo } from './bugReportBody'
+import { MAX_URL_LENGTH, buildBugReportUrl, describeUserAgent, formatDiagnostics, formatKeybindingOverrides, type BugReportInfo } from './bugReportBody'
 
 const CHROMEBOOK_UA = 'Mozilla/5.0 (X11; CrOS x86_64 14541.0.0) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
 const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1'
@@ -49,5 +49,22 @@ describe('bug report', () => {
     expect(describeUserAgent(IPHONE_UA)).toBe('iPhone, Safari 18.1')
     expect(describeUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36 Edg/131.0.0.0', 'Windows')).toBe('Windows, Edge 131')
     expect(describeUserAgent('Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36', 'Android', 'SM-A515F')).toBe('Android (SM-A515F), Chrome 131')
+  })
+})
+
+describe('keybinding overrides', () => {
+  it('says when nothing was changed', () => {
+    expect(formatKeybindingOverrides(undefined)).toBe('none (defaults)')
+    expect(formatKeybindingOverrides({ general: {} })).toBe('none (defaults)')
+  })
+
+  it('lists changed and removed binds', () => {
+    expect(formatKeybindingOverrides({ general: { jump: { keys: ['KeyX'] }, forward: { gamepad: [] } }, custom: { warp: { keys: ['KeyH'], gamepad: ['A'] } } }))
+      .toBe('3 changed: general.jump keys=[KeyX]; general.forward gamepad=[]; custom.warp keys=[KeyH] gamepad=[A]')
+  })
+
+  it('cuts very long lists', () => {
+    const general = Object.fromEntries(Array.from({ length: 100 }, (_, i) => [`command${i}`, { keys: [`Key${i}`] }]))
+    expect(formatKeybindingOverrides({ general }, 100)).toHaveLength(101)
   })
 })

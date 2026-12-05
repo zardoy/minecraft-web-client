@@ -1,12 +1,15 @@
 /**
  * In-game "Report Problem": collects what is needed to act on a report (build, device, GPU, frame rate while playing, settings,
- * server / version / proxy, recent errors) and opens the GitHub bug form with it prefilled, see bugReportBody.ts.
+ * server / version / proxy, world rendering state for "nothing is visible", changed keybindings and controls, recent errors) and opens the GitHub bug form with it prefilled, see bugReportBody.ts.
  * Nothing is sent anywhere by this module: the player sees the text on GitHub and decides whether to submit it.
  */
 import { lastConnectOptions } from './appStatus'
 import { miscUiState } from './globalState'
 import { currentPhase, readDevice, readSettings } from './core/perfStats'
-import { buildBugReportEmailBody, buildBugReportUrl, describeUserAgent, type BugReportInfo } from './bugReportBody'
+import { appViewer } from './appViewer'
+import { appStorage } from './react/appStorageProvider'
+import { options } from './optionsStorage'
+import { buildBugReportEmailBody, buildBugReportUrl, describeUserAgent, formatKeybindingOverrides, type BugReportInfo } from './bugReportBody'
 
 // --- recent errors -------------------------------------------------------------------------------------------------------------
 
@@ -82,6 +85,57 @@ const describeConnection = () => {
   return connect.server ?? 'unknown server'
 }
 
+const safe = <T>(read: () => T): T | undefined => {
+  try {
+    return read()
+  } catch {
+    return undefined
+  }
+}
+
+/** For "nothing is visible" reports: did chunks arrive from the server, did the renderer mesh them, is it rendering at all */
+const describeWorldRendering = () => {
+  const display = appViewer.currentDisplay
+  if (display !== 'world') return `not showing a world (display: ${display ?? 'none'})`
+  const { world } = appViewer.rendererState
+  const nonReactive = appViewer.nonReactiveState
+  const received = appViewer.worldView ? Object.keys(appViewer.worldView.loadedChunks).length : undefined
+  const meshed = Object.keys(world.chunksLoaded).length
+  // the main-thread renderer exposes its meshes; with the off-thread renderer this is left out
+  const mainThreadWorld = (globalThis as any).world
+  const sections = mainThreadWorld?.sectionObjects ? Object.keys(mainThreadWorld.sectionObjects).length : undefined
+  return [
+    `chunks received from server ${received ?? '?'}, meshed ${meshed}/${nonReactive.world.chunksTotalNumber}${world.allChunksLoaded ? ' (all)' : ''}`,
+    sections === undefined ? undefined : `section meshes ${sections}`,
+    world.mesherWork ? 'mesher busy' : undefined,
+    world.viewDistanceLimit ? `view distance limit ${world.viewDistanceLimit}` : undefined,
+    nonReactive.world.chunksFullInfo && nonReactive.world.chunksFullInfo !== '-' ? `[${nonReactive.world.chunksFullInfo}]` : undefined,
+    `renderer FPS ${nonReactive.fps}`,
+    appViewer.backend ? undefined : 'NO RENDERER BACKEND',
+  ].filter(Boolean).join(', ')
+}
+
+const describePlayer = () => {
+  const entity = (globalThis as any).bot?.entity
+  if (!entity?.position) return undefined
+  // only height and dimension: enough for "under the world / in the void", without sharing where the player is
+  return `y=${Math.round(entity.position.y)}, dimension ${(globalThis as any).bot.game?.dimension ?? '?'}, game mode ${(globalThis as any).bot.game?.gameMode ?? '?'}`
+}
+
+const describeControls = () => {
+  const gamepads = safe(() => navigator.getGamepads().filter(Boolean).map(g => g!.id.slice(0, 40)))
+  return [
+    `autoJump=${options.autoJump}`,
+    `mouseSensX=${options.mouseSensX}`,
+    `mouseSensY=${options.mouseSensY}`,
+    `mouseRawInput=${options.mouseRawInput}`,
+    `touchMovementType=${options.touchMovementType}`,
+    `touchInteractionType=${options.touchInteractionType}`,
+    options.alwaysShowMobileControls ? 'alwaysShowMobileControls' : undefined,
+    gamepads?.length ? `gamepads: ${gamepads.join(' | ')}` : undefined,
+  ].filter(Boolean).join(', ')
+}
+
 export const collectBugReportInfo = (): BugReportInfo => {
   const device = (() => {
     try {
@@ -104,12 +158,16 @@ export const collectBugReportInfo = (): BugReportInfo => {
       ['Game version', gameVersion ?? connect?.botVersion],
       ['Proxy', connect?.proxy],
       ['World was loaded', connect ? lastConnectOptions.hadWorldLoaded : undefined],
+      ['World rendering', safe(describeWorldRendering)],
+      ['Player', safe(describePlayer)],
       ['Frame rate', frameRateSummary()],
       ['Screen', device ? `${device.screenW}x${device.screenH} @${device.pixelRatio}x, canvas ${device.canvasW ?? '?'}x${device.canvasH ?? '?'}` : undefined],
       ['Touch screen', device?.touch],
       ['CPU cores', device?.cores],
       ['RAM (GB, rounded by the browser)', device?.ramGb],
       ['Settings', Object.entries(readSettings()).map(([key, value]) => `${key}=${value}`).join(', ')],
+      ['Controls', safe(describeControls)],
+      ['Keybindings', safe(() => formatKeybindingOverrides(appStorage.keybindings as any))],
       ['Language', navigator.language],
     ],
     recentErrors: [...recentErrors]
