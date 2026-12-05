@@ -9,7 +9,8 @@ jobs:
       github.event.issue.pull_request != '' &&
       (
         contains(github.event.comment.body, '/fix')
-      )
+      ) &&
+      contains(fromJson('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association)
     permissions:
       pull-requests: write
     steps:
