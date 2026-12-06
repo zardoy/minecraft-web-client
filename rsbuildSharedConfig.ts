@@ -142,7 +142,7 @@ export const rspackViewerConfig = (config: any, { appendPlugins, addRules, rspac
             use: [path.join(__dirname, 'scripts/deepslateNbtRefLoader.cjs')],
         },
         {
-            // Uint8Array from BrowserFS is not prismarine-nbt's Buffer.
+            // a Uint8Array from the fs (ZenFS) is not prismarine-nbt's Buffer.
             test: /prismarine-nbt[/\\]nbt\.js$/,
             enforce: 'pre',
             use: [path.join(__dirname, 'scripts/prismarineNbtBufferLoader.cjs')],

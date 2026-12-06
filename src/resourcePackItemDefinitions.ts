@@ -28,7 +28,7 @@ const readFilesSafe = async (path: string) => {
 }
 
 export const readResourcePackItemDefinitions = async (assetsPath: string) => {
-  const namespaces = fs.readdirSync(assetsPath)
+  const namespaces = await fs.promises.readdir(assetsPath)
 
   const itemDefinitions: ItemDefinitions = {}
   for (const namespace of namespaces) {
@@ -37,7 +37,8 @@ export const readResourcePackItemDefinitions = async (assetsPath: string) => {
     if (!items) continue
     for (const item of items) {
       if (!item.endsWith('.json')) continue
-      const file = fs.readFileSync(`${assetsPath}/${namespace}/items/${item}`, 'utf8')
+      // eslint-disable-next-line no-await-in-loop
+      const file = await fs.promises.readFile(`${assetsPath}/${namespace}/items/${item}`, 'utf8')
       const json = JSON.parse(file)
       itemDefinitions[`${namespace}:${item}`] = json
     }
