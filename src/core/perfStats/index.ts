@@ -96,7 +96,7 @@ try {
   }).catch(() => {})
 } catch {}
 
-const readDevice = () => {
+export const readDevice = () => {
   const nav = navigator as Navigator & { deviceMemory?: number; cpuPerformance?: number }
   // the game canvas is the biggest one (the FPS meter and others are small)
   let canvas: HTMLCanvasElement | undefined
@@ -118,7 +118,7 @@ const readDevice = () => {
   }
 }
 
-const readSettings = (): Record<string, string | number | boolean> => {
+export const readSettings = (): Record<string, string | number | boolean> => {
   const settings: Record<string, string | number | boolean> = {}
   for (const key of REPORTED_SETTINGS) {
     const value = (options as Record<string, unknown>)[key]
@@ -127,7 +127,7 @@ const readSettings = (): Record<string, string | number | boolean> => {
   return settings
 }
 
-const currentPhase = (): Phase => {
+export const currentPhase = (): Phase => {
   if (document.visibilityState === 'hidden') return 0
   if (activeModalStack.some(modal => modal.reactType === 'pause-screen' || modal.reactType === 'empty')) return 0
   const worldState = appViewer?.rendererState?.world
