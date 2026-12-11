@@ -238,6 +238,8 @@ export const optionsMeta: Partial<Record<keyof typeof defaultOptions, OptionMeta
   ...RENDERER_OPTIONS_META,
   activeRenderer: {
     possibleValues: [
+      ['auto', 'Auto (WebGPU, WebGL fallback)'],
+      ['webgpu', 'WebGPU'],
       ['threejs', 'Three.js (stable)'],
     ]
   },

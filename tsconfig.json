@@ -21,6 +21,11 @@
         // however might need to consider includeing *only needed libraries* instead of using this
         "maxNodeModuleJsDepth": 1,
         "strictNullChecks": true,
+        // "Node" resolution does not read package exports: map the renderer's WebGPU imports to their types
+        "paths": {
+            "three/webgpu": ["./node_modules/@types/three/build/three.webgpu.d.ts"],
+            "three/tsl": ["./node_modules/@types/three/build/three.tsl.d.ts"]
+        },
     },
     "include": [
         "src",
