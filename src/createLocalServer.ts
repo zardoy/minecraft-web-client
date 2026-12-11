@@ -32,6 +32,7 @@ const withWorldgenWorkers = (serverOptions) => {
 }
 
 export const startLocalServer = (serverOptions) => {
+  if (process.env.TIGERCRAFT_MULTIPLAYER === 'true') throw new Error('Local worlds are disabled in TigerCraft multiplayer builds')
   const passOptions = { ...withWorldgenWorkers(serverOptions), Server: LocalServer }
   const server: NonNullable<typeof localServer> = createMCServer(passOptions)
   server.formatMessage = (message) => `[server] ${message}`

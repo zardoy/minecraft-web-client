@@ -184,6 +184,10 @@ const shouldWaitForChunks = (singleplayer: boolean) => {
 
 export async function connect (connectOptions: ConnectOptions) {
   if (miscUiState.gameLoaded) return
+  if (process.env.TIGERCRAFT_MULTIPLAYER === 'true' && (connectOptions.singleplayer || connectOptions.peerId)) {
+    setLoadingScreenStatus('TigerCraft uses the classroom Paper server. Local worlds and peer games are disabled.', true)
+    return
+  }
 
   if (sessionStorage.delayLoadUntilFocus) {
     await new Promise(resolve => {

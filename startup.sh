@@ -11,6 +11,7 @@ case "${1:-}" in
       exec node tigercraft/host.mjs ;;
   --check-client) exec bash tigercraft/check-client.sh ;;
   --build-client) exec bash tigercraft/build-client.sh ;;
-  --test) exec node --test tigercraft/host.test.mjs ;;
-  *) echo "Usage: bash startup.sh [--check-client|--build-client|--test]" >&2; exit 2 ;;
+  --audit-assets) exec node tigercraft/audit-assets.mjs ;;
+  --test) exec node --test tigercraft/host.test.mjs tigercraft/multiplayer.test.mjs ;;
+  *) echo "Usage: bash startup.sh [--check-client|--build-client|--audit-assets|--test]" >&2; exit 2 ;;
 esac

@@ -15,10 +15,12 @@ const record=JSON.parse(readFileSync(actual,'utf8'))
 if(record.commit!==commit||record.scope!=='private-build-only'||typeof record.authorizationReference!=='string'||!record.authorizationReference.trim())throw Error('No matching private build authorization record')
 NODE
 bash tigercraft/check-client.sh
-# Disable the mutable remote extension and optional sound downloads. Upstream
-# still bundles extracted assets and downloads vanilla worldgen inputs; the
-# review must cover those. Do not deploy a generated bundle from this script.
-export GENDATA_EXT_URL=off DISABLE_SERVICE_WORKER=true CONFIG_JSON_SOURCE=REMOTE
+# Multiplayer only: no vanilla worldgen jar, extracted singleplayer data or mutable extension.
+# Other extracted assets still need review. Do not deploy the generated bundle.
+export TIGERCRAFT_MULTIPLAYER=true GENDATA_EXT_URL=off DISABLE_SERVICE_WORKER=true CONFIG_JSON_SOURCE=REMOTE
+export SINGLE_FILE_BUILD=false SLIM_BUILD=false
+# Clean only ignored output, so a prior general-purpose build cannot leak stale artifacts.
+rm -rf -- dist
 export LOCAL_CONFIG_FILE="$PWD/tigercraft/config.review.json"
 export NODE_OPTIONS="--max-old-space-size=8192"
 corepack pnpm run build

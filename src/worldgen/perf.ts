@@ -10,7 +10,7 @@ import { createWorldgenWorker } from './workerFactory'
 
 interface ChunkSource { generate (cx: number, cz: number): Promise<{ genMs?: number, stages?: Record<string, number> }>, close (): Promise<void> }
 
-export const isWorldgenPerf = new URLSearchParams(window.location.search).has('worldgenPerf')
+export const isWorldgenPerf = process.env.TIGERCRAFT_MULTIPLAYER !== 'true' && new URLSearchParams(window.location.search).has('worldgenPerf')
 
 interface Cell { cx: number, cz: number, state: 'pending' | 'running' | 'done' | 'error', t0: number, latency: number, genMs: number, order: number, stages?: Record<string, number>, error?: string }
 

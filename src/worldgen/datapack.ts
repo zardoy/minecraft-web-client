@@ -49,7 +49,7 @@ const setExtra = (pack: StoredPack | undefined) => {
 
 let builtinExtUrl: string | undefined
 const detectBuiltinExt = async () => {
-  if (process.env.SINGLE_FILE_BUILD === 'true') return
+  if (process.env.TIGERCRAFT_MULTIPLAYER === 'true' || process.env.SINGLE_FILE_BUILD === 'true') return
   try {
     const url = new URL('gendata-ext.zip', globalThis.location?.href).href
     const res = await fetch(url, { method: 'HEAD' })
@@ -62,6 +62,7 @@ const detectBuiltinExt = async () => {
 }
 
 const ready = (async () => {
+  if (process.env.TIGERCRAFT_MULTIPLAYER === 'true') { setExtra(undefined); return }
   await detectBuiltinExt()
   try {
     setExtra(await idb<StoredPack | undefined>(s => s.get(KEY)))

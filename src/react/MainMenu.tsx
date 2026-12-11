@@ -162,7 +162,7 @@ const MainMenuBase = ({
         >
           Connect to server
         </ButtonWithTooltip>
-        <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+        {process.env.TIGERCRAFT_MULTIPLAYER !== 'true' && <div style={{ display: 'flex', justifyContent: 'space-between' }}>
           <ButtonWithTooltip
             style={{ width: 150 }}
             {...singleplayerLongPress}
@@ -194,7 +194,7 @@ const MainMenuBase = ({
               placement: 'bottom-start',
             }}
           />
-        </div>
+        </div>}
         <Button
           onClick={optionsAction}
         >

@@ -24,7 +24,9 @@ import { startWsServer } from './scripts/wsServer'
 import { applyWatermarkPackagesToConfig } from './scripts/watermarkLockfilePins'
 import { copyMesherArtifacts } from './scripts/copyMesherWorkers'
 
+const TIGERCRAFT_MULTIPLAYER = process.env.TIGERCRAFT_MULTIPLAYER === 'true'
 const SINGLE_FILE_BUILD = process.env.SINGLE_FILE_BUILD === 'true'
+if (TIGERCRAFT_MULTIPLAYER && SINGLE_FILE_BUILD) throw new Error('TigerCraft multiplayer builds require separate hosted files')
 /** smaller single file build (`pnpm build-single-file-slim`): clipped Minecraft versions, only the structures of SLIM_STRUCTURES (no villages, ...) in the bundled worldgen data, no voice chat, no polyfills */
 const SLIM_BUILD = process.env.SLIM_BUILD === 'true'
 /**
@@ -201,6 +203,7 @@ const appConfig = defineConfig({
             'process.env.BUILD_TIME': JSON.stringify(!dev ? String(buildTime.getTime()) : ''),
             'process.env.MAIN_MENU_LINKS': JSON.stringify(process.env.MAIN_MENU_LINKS),
             'process.env.SINGLE_FILE_BUILD': JSON.stringify(process.env.SINGLE_FILE_BUILD),
+            'process.env.TIGERCRAFT_MULTIPLAYER': JSON.stringify(TIGERCRAFT_MULTIPLAYER ? 'true' : 'false'),
             'process.env.SLIM_BUILD': JSON.stringify(process.env.SLIM_BUILD),
             'process.env.MIN_MC_VERSION': JSON.stringify(process.env.MIN_MC_VERSION ?? ''),
             'process.env.MAX_MC_VERSION': JSON.stringify(process.env.MAX_MC_VERSION ?? ''),
@@ -248,7 +251,7 @@ const appConfig = defineConfig({
                     }
                     // optional worldgen datapack layer served next to the app (regular builds and dev only: never inlined into single file builds). The filename is
                     // fixed so the file can be replaced; override the source with GENDATA_EXT_URL, GENDATA_EXT_URL=off skips it.
-                    if (!SINGLE_FILE_BUILD) {
+                    if (!TIGERCRAFT_MULTIPLAYER && !SINGLE_FILE_BUILD) {
                         const extUrl = process.env.GENDATA_EXT_URL ?? 'https://raw.githubusercontent.com/dimaka-love/temp-mc-sounds/refs/heads/gamedata/gendata-ext.zip'
                         const extFile = './generated/gendata-ext.zip'
                         if (extUrl !== 'off' && !fs.existsSync(extFile)) {
@@ -262,7 +265,9 @@ const appConfig = defineConfig({
                         }
                     }
                     // bundled vanilla worldgen data (Mojang's jar is downloaded when it is not cached): full pack and the slim pack with the essential structures only
-                    for (const [file, flags] of [['mc-worldgen-data.zip', ''], ['mc-worldgen-data-slim-structures.zip', `--structures '${SLIM_STRUCTURES}'`]]) {
+                    if (TIGERCRAFT_MULTIPLAYER) {
+                        childProcess.execFileSync(process.execPath, ['tigercraft/prepare-multiplayer.mjs'], { stdio: 'inherit' })
+                    } else for (const [file, flags] of [['mc-worldgen-data.zip', ''], ['mc-worldgen-data-slim-structures.zip', `--structures '${SLIM_STRUCTURES}'`]]) {
                         if ((file.includes('slim') ? SLIM_BUILD : !SLIM_BUILD) && !fs.existsSync(`./generated/${file}`)) {
                             childProcess.execSync(`node node_modules/minecraft-worldgen/dist/cli.js generated/${file} --vanilla --download 26.3 ${flags}`, { stdio: 'inherit' })
                         }
@@ -270,7 +275,7 @@ const appConfig = defineConfig({
                     // chest loot tables and cooking recipes (reads the vanilla jar the step above downloaded)
                     // `.failed` marks the empty fallback below, so the next build tries again instead of keeping it
                     const gamedataFile = './generated/mc-gamedata.gamedata'
-                    if (!fs.existsSync(gamedataFile) || fs.existsSync(`${gamedataFile}.failed`)) {
+                    if (!TIGERCRAFT_MULTIPLAYER && (!fs.existsSync(gamedataFile) || fs.existsSync(`${gamedataFile}.failed`))) {
                         try {
                             childProcess.execSync(`node scripts/buildGamedataPack.mjs ${gamedataFile}`, { stdio: 'inherit' })
                             fs.rmSync(`${gamedataFile}.failed`, { force: true })
@@ -291,7 +296,7 @@ const appConfig = defineConfig({
                     // Dev too, so phones behave the same in dev (the compressed files are generated anyway). ALWAYS_COMPRESS_LARGE_DATA=false opts out.
                     genLargeDataAliases(SINGLE_FILE_BUILD || process.env.ALWAYS_COMPRESS_LARGE_DATA !== 'false')
                     fs.mkdirSync('./dist', { recursive: true })
-                    if (!SINGLE_FILE_BUILD && fs.existsSync('./generated/gendata-ext.zip')) {
+                    if (!TIGERCRAFT_MULTIPLAYER && !SINGLE_FILE_BUILD && fs.existsSync('./generated/gendata-ext.zip')) {
                         fs.copyFileSync('./generated/gendata-ext.zip', './dist/gendata-ext.zip')
                     }
                     fsExtra.copySync('./node_modules/mc-assets/dist/other-textures/latest/entity', './dist/textures/entity')
@@ -310,7 +315,7 @@ const appConfig = defineConfig({
                     if (configSource === 'REMOTE') {
                         fs.writeFileSync('./dist/config.json', JSON.stringify(configJson, undefined, 2), 'utf8')
                     }
-                    if (fs.existsSync('./generated/sounds.js')) {
+                    if (!TIGERCRAFT_MULTIPLAYER && fs.existsSync('./generated/sounds.js')) {
                         fs.copyFileSync('./generated/sounds.js', './dist/sounds.js')
                     }
                     // childProcess.execSync('./scripts/prepareSounds.mjs', { stdio: 'inherit' })
