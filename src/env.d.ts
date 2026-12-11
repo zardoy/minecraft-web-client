@@ -7,6 +7,7 @@ declare namespace NodeJS {
     ALWAYS_COMPRESS_LARGE_DATA?: 'true' | 'false'
     SINGLE_FILE_BUILD?: 'true' | 'false'
     TIGERCRAFT_MULTIPLAYER?: 'true' | 'false'
+    TIGERCRAFT_PREVIEW_ONLY?: 'true' | 'false'
     /** slim single file build, see rsbuild.config.ts */
     SLIM_BUILD?: 'true' | 'false'
     WS_PORT?: string

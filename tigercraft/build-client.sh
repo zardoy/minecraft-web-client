@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build-only, never publish or serve the resulting bundle.
+# Private interface evaluation build; no automatic publication or game server.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 : "${TIGERCRAFT_ASSET_REVIEW_FILE:?Set an external review record authorizing this exact private build; see docs/TIGERCRAFT.md}"
@@ -14,10 +14,12 @@ if(!rel.startsWith('../'))throw Error('Review record must be outside Git checkou
 const record=JSON.parse(readFileSync(actual,'utf8'))
 if(record.commit!==commit||record.scope!=='private-build-only'||typeof record.authorizationReference!=='string'||!record.authorizationReference.trim())throw Error('No matching private build authorization record')
 NODE
+mkdir -p .tigercraft
+rm -f .tigercraft/preview.json
 bash tigercraft/check-client.sh
 # Multiplayer only: no vanilla worldgen jar, extracted singleplayer data or mutable extension.
 # Other extracted assets still need review. Do not deploy the generated bundle.
-export TIGERCRAFT_MULTIPLAYER=true GENDATA_EXT_URL=off DISABLE_SERVICE_WORKER=true CONFIG_JSON_SOURCE=REMOTE
+export TIGERCRAFT_MULTIPLAYER=true TIGERCRAFT_PREVIEW_ONLY=true GENDATA_EXT_URL=off DISABLE_SERVICE_WORKER=true CONFIG_JSON_SOURCE=REMOTE
 export SINGLE_FILE_BUILD=false SLIM_BUILD=false
 # Clean only ignored output, so a prior general-purpose build cannot leak stale artifacts.
 rm -rf -- dist
@@ -25,4 +27,5 @@ export LOCAL_CONFIG_FILE="$PWD/tigercraft/config.review.json"
 export NODE_OPTIONS="--max-old-space-size=8192"
 corepack pnpm run build
 test -s dist/index.html
-echo "Private build produced dist/index.html. Not served by startup.sh. Review and browser testing still required."
+node tigercraft/preview-manifest.mjs
+echo "Private interface build ready. Keep port 8080 Private; use bash startup.sh --preview."

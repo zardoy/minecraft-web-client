@@ -54,3 +54,19 @@ Teacher reported successful port 8080 HTTP/WebSocket diagnostic and frozen depen
 `TIGERCRAFT_MULTIPLAYER=true` is set by the controlled private build script. It skips the vanilla 26.3 client JAR/worldgen download, loot/cooking extraction, mutable extension and optional generated sounds; uses distinct empty ZIP/JSON placeholders only for unused local-world imports; blocks local-server starts and hides singleplayer buttons. Existing full upstream build is unchanged. Paper, not the browser, provides world generation. The local placeholders are deliberately not a substitute for real game resources. This is not a claim that every unused module is tree-shaken or every third-party network path is disabled.
 
 Run `bash startup.sh --audit-assets` after the dependency check to list the remaining asset packages and tracked artwork/font files for rights review. This is an inventory, not legal clearance. The private build is still gated by documented authorization and will not be served by the diagnostic host. Actual browser compilation, main-menu rendering, Paper connection and real account sign-in remain open.
+
+## Phase 2B: private interface preview
+
+The Phase 2A source checks completed successfully in [GitHub Actions](https://github.com/SMalone16/mc-web-client2026/actions/runs/48860421181). See [asset decision register](TIGERCRAFT-ASSETS.md) for remaining licensing questions. Upstream analytics was removed. `--build-client` creates a hashed local preview receipt (only after a reviewed private-evaluation build); the new preview command rechecks the commit, review record and every generated file. It does not automatically expose or publish the bundle. This preview is not a gameplay endpoint.
+
+After obtaining applicable private-evaluation authorization, follow the review-record instructions above, using the current commit and the actual reference. Stop the existing diagnostic (`Ctrl+C`), set 8080 to **Private** in Ports, then:
+
+```bash
+export TIGERCRAFT_ASSET_REVIEW_FILE=/absolute/path/to/actual-review.json
+bash startup.sh --build-client
+bash startup.sh --preview
+```
+
+Open the private forwarded URL in Chrome and enter the temporary preview code printed in the terminal. Never use a Microsoft password here. Do not share the URL or code with students. The menu must render with no singleplayer button, and attempts to connect must not start gameplay. No TCP/WebSocket proxy is exposed. The same-origin-only CSP blocks external scripts, assets and connections, although navigation to external links is not a network isolation guarantee. The existing diagnostic remains the default startup. No service worker is installed by the build; use a fresh browser profile or clear previous site data if needed.
+
+Optional headless menu check in the Codespace, after authorized build: `corepack pnpm exec playwright install chromium` then `bash startup.sh --preview-smoke` (may require OS browser libraries). It starts a separate loopback-only static preview, blocks external requests and checks for the real Connect to server control; no test account is used. The source-only `--test` uses synthetic HTML, not compiled game assets. Passing source tests does not establish actual browser compilation or gameplay. No client artifact is uploaded to GitHub.

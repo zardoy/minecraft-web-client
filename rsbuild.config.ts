@@ -204,6 +204,7 @@ const appConfig = defineConfig({
             'process.env.MAIN_MENU_LINKS': JSON.stringify(process.env.MAIN_MENU_LINKS),
             'process.env.SINGLE_FILE_BUILD': JSON.stringify(process.env.SINGLE_FILE_BUILD),
             'process.env.TIGERCRAFT_MULTIPLAYER': JSON.stringify(TIGERCRAFT_MULTIPLAYER ? 'true' : 'false'),
+            'process.env.TIGERCRAFT_PREVIEW_ONLY': JSON.stringify(process.env.TIGERCRAFT_PREVIEW_ONLY === 'true' ? 'true' : 'false'),
             'process.env.SLIM_BUILD': JSON.stringify(process.env.SLIM_BUILD),
             'process.env.MIN_MC_VERSION': JSON.stringify(process.env.MIN_MC_VERSION ?? ''),
             'process.env.MAX_MC_VERSION': JSON.stringify(process.env.MAX_MC_VERSION ?? ''),
