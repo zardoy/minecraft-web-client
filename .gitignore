@@ -28,3 +28,7 @@ src/react/npmReactComponents.ts
 /test-results/
 /playwright-report/
 /benchmark.txt
+
+# TigerCraft local runtime and review records
+/.tigercraft/
+/tigercraft/asset-review.local.json

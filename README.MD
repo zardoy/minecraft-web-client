@@ -1,5 +1,7 @@
 # Minecraft Web Client
 
+> **TigerCraft development branch:** Start the safe hosting diagnostic with `bash startup.sh`. See [TigerCraft implementation contract](docs/TIGERCRAFT.md) for the migration gates. This is not yet a playable classroom server; do not expose the upstream unrestricted proxy.
+
 ![banner](./docs-assets/banner.jpg)
 
 Minecraft **clone** written in TypeScript using the best modern web technologies. A vanilla-compatible client and integrated server packaged into a single web app.
