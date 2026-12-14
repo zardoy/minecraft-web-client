@@ -4,7 +4,7 @@ import {catalog,select,provision} from './paper.mjs'
 import {handshake,parseStatus} from './status.mjs'
 
 test('catalog pins all legacy activities and authenticated download inputs',()=>{
-  assert.equal(Object.keys(catalog).length,15)
+  assert.equal(Object.keys(catalog).length,16)
   for(const p of Object.values(catalog)){
     assert.match(p.repo,/^SMalone16\/[a-zA-Z0-9.-]+$/)
     assert.match(p.commit,/^[a-f0-9]{40}$/)
@@ -18,7 +18,7 @@ test('catalog pins all legacy activities and authenticated download inputs',()=>
 test('stable world keys and incompatible activities',()=>{
   assert.deepEqual(select('undercity'),select('zombies,city,luckychests,eaglervators'))
   assert.deepEqual(select('vanilla'),[])
-  for(const value of ['','__proto__','city,city','airplane,triplejump','economy,city','underwaterworld,trees','proceduralmaze,mathworld','../world'])
+  for(const value of ['','__proto__','city,city','airplane,triplejump','economy,city','underwaterworld,trees','wrestling,trees','proceduralmaze,mathworld','../world'])
     assert.throws(()=>select(value))
   assert.throws(()=>provision([], '../escape'))
 })
@@ -41,11 +41,12 @@ test('stable numeric toggles, reset and conflict recovery',()=>{
   assert.deepEqual(toggle([],'1'),['luckychests'])
   assert.deepEqual(toggle(['luckychests'],'1'),[])
   assert.deepEqual(toggle([],'14'),['economy'])
+  assert.deepEqual(toggle([],'16'),['wrestling'])
   assert.deepEqual(toggle([],'15'),['underwaterworld'])
   assert.deepEqual(toggle(['trees'],'0'),[])
   assert.deepEqual(toggle([],'u'),select('undercity'))
   const active=['economy']
-  for(const input of ['1','16','-1','1,1','bad'])assert.throws(()=>toggle(active,input))
+  for(const input of ['1','17','-1','1,1','bad'])assert.throws(()=>toggle(active,input))
   assert.deepEqual(active,['economy'])
 })
 import {profiles} from './profiles.mjs'
@@ -119,4 +120,52 @@ test('guest tickets are short-lived, single-use, and scoped to a free seat',()=>
   const busy=issueTicket(guests[1])
   guests[1].socket={}
   assert.equal(claimTicket(guests,busy),undefined)
+})
+
+import {attachWrestling} from '../src/wrestling.mjs'
+import {EventEmitter} from 'node:events'
+test('wrestling keys require a server HUD, leave WASD alone and release on chat or blur',t=>{
+  const client=Object.assign(new EventEmitter(),{state:'play'})
+  const sent=[]
+  client.write=(type,payload)=>{
+    assert.equal(type,'custom_payload')
+    assert.equal(payload.channel,'club:wrestle')
+    sent.push(payload.data.readUInt16BE())
+  }
+  let play=true
+  globalThis.window=new EventTarget()
+  globalThis.document=Object.assign(new EventTarget(),{
+    createElement:()=>({style:{},append(){},remove(){},getContext(){return null}}),
+    body:{append(){}}
+  })
+  t.after(()=>{
+    client.emit('end')
+    delete globalThis.window
+    delete globalThis.document
+  })
+  attachWrestling(client,()=>play)
+  const key=(code,type='keydown')=>window.dispatchEvent(Object.assign(new Event(type,{cancelable:true}),{code}))
+  assert.ok(key('KeyJ'))
+  client.emit('custom_payload',{channel:'club:wrestle',data:Buffer.from('Neutral')})
+  for(const letter of 'WASD')assert.ok(key('Key'+letter))
+  assert.deepEqual(sent,[])
+  for(const [i,k] of [...'YUIGHJKLNM,'].entries()){
+    const code=k===','?'Comma':'Key'+k
+    assert.equal(key(code),false)
+    assert.equal(sent.at(-1),1<<i)
+    key(code,'keyup')
+    assert.equal(sent.at(-1),0)
+  }
+  key('KeyM')
+  key('KeyJ')
+  assert.equal(sent.at(-1),544)
+  play=false
+  assert.ok(key('KeyH'))
+  assert.equal(sent.at(-1),0)
+  play=true
+  key('KeyI')
+  window.dispatchEvent(new Event('blur'))
+  assert.equal(sent.at(-1),0)
+  client.emit('end')
+  assert.ok(key('KeyJ'))
 })

@@ -7,6 +7,7 @@ import './globals'
 import './devtools'
 import './entities'
 import './mineflayer/scoreboardCompat'
+import { attachWrestling } from './wrestling.mjs'
 import customChannels from './customChannels'
 import './globalDomListeners'
 import './displayRotation'
@@ -700,6 +701,7 @@ export async function connect (connectOptions: ConnectOptions) {
       // "mapDownloader-saveInternal": false, // do not save into memory, todo must be implemeneted as we do really care of ram
     }) as unknown as typeof __type_bot
     window.bot = bot
+    if (!singleplayer && !localReplaySession && !p2pMultiplayer) attachWrestling(bot._client, () => isGameActive(true))
     if (connectOptions.viewerWsConnect) {
       void onBotCreatedViewerHandler()
     }
