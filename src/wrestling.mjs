@@ -3,7 +3,7 @@ import { Buffer } from 'buffer'
 const channel = 'club:wrestle'
 const codes = ['KeyY', 'KeyU', 'KeyI', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyN', 'KeyM', 'Comma']
 
-export function attachWrestling (client, playing) {
+export function attachWrestling (client, playing, controller = undefined) {
   let panel, label, dial, timer, mask = 0, last = 0
   const send = () => {
     if (client.state === 'play') client.write('custom_payload', { channel, data: Buffer.from([mask >> 8, mask & 255]) })
@@ -29,6 +29,7 @@ export function attachWrestling (client, playing) {
     }
   }
   const detach = () => {
+    controller?.clear()
     clearInterval(timer)
     mask = 0
     window.removeEventListener('keydown', key, { capture: true })
@@ -43,7 +44,7 @@ export function attachWrestling (client, playing) {
   })
   client.once('end', detach)
   client.on('custom_payload', packet => {
-    if (packet.channel !== channel || packet.data.length > 1024) return
+    if (packet.channel !== channel || packet.data.length > 4096) return
     last = Date.now()
     if (!panel) {
       panel = document.createElement('div')
@@ -65,7 +66,17 @@ export function attachWrestling (client, playing) {
         else if (mask) send()
       }, 150)
     }
-    const [message, metrics] = Buffer.from(packet.data).toString('utf8').split('\t')
+    const [message, metrics, snapshot] = Buffer.from(packet.data).toString('utf8').split('\t')
+    if (controller) {
+      let rows
+      try { rows = JSON.parse(snapshot || '[]') } catch { rows = [] }
+      if (!Array.isArray(rows) || rows.length > 20 || rows.some(row =>
+        !Array.isArray(row) || row.length !== 7 || typeof row[1] !== 'string' ||
+        !Number.isInteger(row[0]) || !row.slice(2).every(x => Number.isFinite(x) && Math.abs(x) <= 360))) {
+        rows = []
+      }
+      controller.update(rows)
+    }
     label.textContent = message
     dial.hidden = !metrics
     if (!metrics) return

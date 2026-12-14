@@ -152,11 +152,11 @@
   "wrestling": {
     "title": "Wrestling • Open-world folkstyle",
     "repo": "SMalone16/WrestlingMod",
-    "commit": "aa04fef928eaf89989da31547a6166cecc1d4f29",
+    "commit": "86fba142f8fc61f220e234d14d9e3948fc029a0c",
     "path": "dist/WrestlingMod.jar",
     "name": "WrestlingMod",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "api": "1.21",
-    "sha256": "1e95aeabbb54e14e0119dbdd4ba6a3b3cc906dc482508c1a3d1089aaa1b1a60c"
+    "sha256": "5a454748591960787b379b76bbbdb62c5a18be9dcf011c423547ded089c7bb60"
   }
 }

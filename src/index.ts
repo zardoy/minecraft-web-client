@@ -7,6 +7,7 @@ import './globals'
 import './devtools'
 import './entities'
 import './mineflayer/scoreboardCompat'
+import { poseController, wrestlingView } from './wrestlingPoses.mjs'
 import { attachWrestling } from './wrestling.mjs'
 import customChannels from './customChannels'
 import './globalDomListeners'
@@ -701,7 +702,9 @@ export async function connect (connectOptions: ConnectOptions) {
       // "mapDownloader-saveInternal": false, // do not save into memory, todo must be implemeneted as we do really care of ram
     }) as unknown as typeof __type_bot
     window.bot = bot
-    if (!singleplayer && !localReplaySession && !p2pMultiplayer) attachWrestling(bot._client, () => isGameActive(true))
+    if (process.env.TIGERCRAFT_MULTIPLAYER === 'true' && !singleplayer && !localReplaySession && !p2pMultiplayer) {
+      attachWrestling(bot._client, () => isGameActive(true), poseController(bot, appViewer, () => (globalThis as any).world))
+    }
     if (connectOptions.viewerWsConnect) {
       void onBotCreatedViewerHandler()
     }
@@ -943,7 +946,7 @@ export async function connect (connectOptions: ConnectOptions) {
         appViewer.lastCamUpdate = Date.now()
         appViewer.backend?.updateCamera(
           bot.entity.position,
-          bot.entity.yaw,
+          bot.entity.yaw + (wrestlingView?.glance ?? 0),
           bot.entity.pitch,
           { movementMode: getCameraMovementMode(bot), instant },
         )

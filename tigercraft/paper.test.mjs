@@ -169,3 +169,34 @@ test('wrestling keys require a server HUD, leave WASD alone and release on chat 
   client.emit('end')
   assert.ok(key('KeyJ'))
 })
+
+import {poseController, targetPose, wrestlingView} from '../src/wrestlingPoses.mjs'
+
+test('all wrestling positions have cameras, with upward back and downward cover',()=>{
+  const positions='STANCE TIE SHOT SPRAWL LOAD LIFT AIR DRIVE LAND RIDE BASE BELLY TURN SIDE BACK BRIDGE COVER FLAT SWITCH ROLLED RISE RELEASE'.split(' ')
+  for(const name of positions){
+    const p=targetPose([1,name,270,88,55,50,1])
+    assert.ok(p.eye>0 && Number.isFinite(p.yaw) && Math.abs(p.pitch)<=Math.PI/2,name)
+    if(name==='FLAT'||name==='BACK')assert.equal(p.pitch,Math.PI/2)
+    if(name==='COVER'||name==='BELLY')assert.ok(p.pitch<0)
+  }
+  assert.equal(targetPose([1,'SIDE',0,44,0,0,1]).glance,-targetPose([1,'SIDE',0,-44,0,0,-1]).glance)
+})
+test('local camera locks to the pair, leaves spectators free and releases after a fall',()=>{
+  const bot=Object.assign(new EventEmitter(),{entity:{id:7},look(yaw,pitch){Object.assign(this.entity,{yaw,pitch})}})
+  const reactive={eyeHeight:1.62,perspective:'third_person_back'}
+  const camera=poseController(bot,{playerState:{reactive}},()=>undefined)
+  camera.update([[8,'RIDE',0,0,0,0,1]])
+  assert.equal(wrestlingView,null)
+  camera.update([[7,'FLAT',180,100,0,0,1],[8,'COVER',0,100,0,0,1]])
+  assert.equal(reactive.perspective,'first_person')
+  assert.equal(bot.entity.pitch,Math.PI/2)
+  assert.equal(bot.entity.yaw,Math.PI)
+  assert.ok(reactive.eyeHeight<.5)
+  camera.update([])
+  assert.equal(wrestlingView,null)
+  assert.equal(bot.listenerCount('physicsTick'),0)
+  assert.equal(reactive.perspective,'third_person_back')
+  assert.equal(reactive.eyeHeight,1.62)
+  assert.equal(bot.entity.pitch,0)
+})

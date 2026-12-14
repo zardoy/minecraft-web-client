@@ -1,3 +1,4 @@
+import { wrestlingView } from './wrestlingPoses.mjs'
 import { getClampedBoatPassengerYaw, isBoatEntityName } from 'minecraft-renderer/src/three/entity/boatPassengerRotation'
 import { getPlayerStateUtils } from 'minecraft-renderer/src'
 import { contro } from './controls'
@@ -17,7 +18,7 @@ export type CameraMoveEvent = {
 }
 
 export function onCameraMove (e: MouseEvent | CameraMoveEvent) {
-  if (!isGameActive(true)) return
+  if (wrestlingView || !isGameActive(true)) return
   if (e.type === 'mousemove' && !document.pointerLockElement) return
   e.stopPropagation?.()
   if (getPlayerStateUtils(appViewer.playerState.reactive).isSpectatingEntity()) return
@@ -36,6 +37,7 @@ export function onCameraMove (e: MouseEvent | CameraMoveEvent) {
 }
 
 export const moveCameraRawHandler = ({ x, y }: { x: number; y: number }) => {
+  if (wrestlingView) return
   const maxPitch = 0.5 * Math.PI
   const minPitch = -0.5 * Math.PI
 
@@ -70,7 +72,7 @@ window.addEventListener('mousemove', (e: MouseEvent) => {
 
 export const onControInit = () => {
   contro.on('stickMovement', ({ stick, vector }) => {
-    if (!isGameActive(true)) return
+    if (wrestlingView || !isGameActive(true)) return
     if (stick !== 'right') return
     let { x, z } = vector
     if (Math.abs(x) < 0.18) x = 0
