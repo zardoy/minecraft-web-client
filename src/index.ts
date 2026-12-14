@@ -694,7 +694,8 @@ export async function connect (connectOptions: ConnectOptions) {
       // noPongTimeout: 240 * 1000,
       closeTimeout: 240 * 1000,
       respawn: options.autoRespawn,
-      maxCatchupTicks: 0,
+      // Permit up to four 50ms steps after a slow render frame.
+      maxCatchupTicks: process.env.TIGERCRAFT_MULTIPLAYER === 'true' ? 4 : 0,
       'mapDownloader-saveToFile': false,
       // "mapDownloader-saveInternal": false, // do not save into memory, todo must be implemeneted as we do really care of ram
     }) as unknown as typeof __type_bot
@@ -1122,7 +1123,7 @@ const maybeEnterGame = () => {
         const r = await fetch('/seat', { cache: 'no-store' })
         if (!r.ok) throw new Error()
         const { username } = await r.json()
-        options.renderDistance = 4
+        options.renderDistance = /CrOS/.test(navigator.userAgent) || navigator.hardwareConcurrency <= 4 ? 3 : 4
         await connect({ username, botVersion: '1.21.11', saveServerToHistory: false,
           server: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play' })
       } catch {

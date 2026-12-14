@@ -271,9 +271,28 @@ customEvents.on('gameLoaded', () => {
     return url
   }
 
+  const labSkin = (name: string) => '/player-skin/' + encodeURIComponent(name)
+  if (process.env.TIGERCRAFT_MULTIPLAYER === 'true') {
+    appViewer.playerState.reactive.playerSkin = labSkin(bot.username)
+    bot.on('entitySpawn', entity => {
+      if (entity.type !== 'player' || !entity.username) return
+      const name = entity.username
+      setTimeout(() => {
+        if (bot?.entities[entity.id] === entity) {
+          void getThreeJsRendererMethods()?.updatePlayerSkin(entity.id, name, entity.uuid, labSkin(name))
+        }
+      }, 250)
+    })
+  }
+
   // Texture override from packet properties
   const updateSkin = (player: import('mineflayer').Player) => {
-    if (!player.uuid || !player.username || !player.skinData) return
+    if (!player.uuid || !player.username) return
+    if (process.env.TIGERCRAFT_MULTIPLAYER === 'true') {
+      if (player.entity) void getThreeJsRendererMethods()?.updatePlayerSkin(player.entity.id, player.username, player.uuid, labSkin(player.username))
+      return
+    }
+    if (!player.skinData) return
 
     try {
       const skinUrl = applySkinTexturesProxy(player.skinData.url)

@@ -1,3 +1,4 @@
+import { tooltip } from './itemText.mjs'
 import mojangson from 'mojangson'
 import nbt from 'prismarine-nbt'
 import { fromFormattedString } from '@xmcl/text-component'
@@ -76,9 +77,7 @@ export const getItemMetadata = (item: GeneralInputItem, resourcesManager: Resour
     }
     const loreComponent = componentMap.get('lore')
     if (loreComponent) {
-      customText ??= item.displayName ?? item.name
-      // todo test
-      customText += `\n${JSON.stringify(loreComponent.data)}`
+      customText = tooltip(customText, loreComponent.data, item.displayName ?? item.name)
     }
   }
   if (item.nbt) {

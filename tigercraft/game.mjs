@@ -1,16 +1,19 @@
+import {profiles} from './profiles.mjs'
+import {textures} from './skins.mjs'
 import {issueTicket,claimTicket} from './tickets.mjs'
 import express from 'express'
 import compression from 'compression'
 import http from 'node:http'
 import {randomBytes} from 'node:crypto'
 import {readFileSync} from 'node:fs'
-import {seats} from './paper.mjs'
 import {ping} from './status.mjs'
 import {attachBridge} from './bridge.mjs'
 
+const registry=profiles(process.env.TIGERCRAFT_WORLD+'/profiles.json')
+const skins=await textures()
 const space=process.env.CODESPACE_NAME
 const origin=space?'https://'+space+'-8080.'+(process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN||'app.github.dev'):'http://127.0.0.1:8080'
-const guests=seats().map(({name})=>({username:name}))
+const guests=Array.from({length:20},()=>({}))
 const joinToken=randomBytes(32).toString('hex')
 const gate=readFileSync('tigercraft/join.html','utf8').replace('__JOIN_TOKEN__',joinToken)
 function seat(req){
@@ -38,21 +41,37 @@ check()
 app.get('/healthz',(_,res)=>res.json({paper:ready,protocol:774}))
 // A same-origin fetch reads the page nonce. No CORS or credentials in the URL.
 // GET avoids forwarded form POST checks. Never allocate on a page preview or HEAD.
+app.get('/suits/:id',(req,res)=>{
+  const png=skins.get(req.params.id)
+  if(!png)return res.sendStatus(404)
+  res.type('png').send(png)
+})
 app.get('/guest-session',(req,res)=>{
   const site=req.headers['sec-fetch-site']
   if(req.method!=='GET'||req.headers['x-tigercraft-join']!==joinToken||(site&&site!=='same-origin'))
     return res.status(403).json({reason:'reload'})
   if(!ready)return res.sendStatus(503)
-  const g=seat(req)||guests.find(g=>!g.token)||guests.find(g=>!g.socket&&Date.now()-g.last>=600000)
-  if(!g)return res.sendStatus(409)
-  if(!g.token||seat(req)!==g)g.token=randomBytes(32).toString('hex')
+  const name=req.headers['x-player-name']||''
+  const suit=req.headers['x-player-suit']
+  if(!skins.has(suit))return res.sendStatus(400)
+  const previous=seat(req)
+  if(previous?.socket)return res.status(409).json({reason:'busy'})
+  const g=previous||guests.find(g=>!g.token)||guests.find(g=>!g.socket&&Date.now()-g.last>=600000)
+  if(!g)return res.status(409).json({reason:'full'})
+  const key=req.headers.cookie?.match(/(?:^|;\s*)tc_profile=([0-9a-f]{64})(?:;|$)/)?.[1]
+  const profile=registry.reserve(name,suit,key)
+  if(!profile)return res.status(409).json({reason:'name'})
+  res.cookie('tc_profile',profile.secret,{httpOnly:true,secure:!!space,sameSite:'strict',path:'/',maxAge:31*86400000})
+  g.username=profile.username
+  delete g.ticket
+  g.token=randomBytes(32).toString('hex')
   g.last=Date.now()
   res.cookie('tc_guest',g.token,{httpOnly:true,secure:!!space,sameSite:'strict',path:'/'})
   res.status(204).end()
 })
 app.use((req,res,next)=>{
   const g=seat(req)
-  if(req.path==='/'&&(!g||!ready))return res.send(gate)
+  if(req.path==='/'&&(!g||req.query.play!=='1'))return res.send(gate)
   if(!g)return res.sendStatus(401)
   if(req.path==='/play-ticket'){
     const site=req.headers['sec-fetch-site']
@@ -61,6 +80,10 @@ app.use((req,res,next)=>{
     if(g.socket)return res.sendStatus(409)
     g.last=Date.now()
     return res.json({ticket:issueTicket(g)})
+  }
+  if(req.path.startsWith('/player-skin/')){
+    const profile=registry.find(req.path.slice('/player-skin/'.length))
+    return res.type('png').send(skins.get(profile?.skin)||skins.get('Ember'))
   }
   if(req.path==='/seat')return res.json({username:g.username})
   // The multiplayer build has no optional sound download.

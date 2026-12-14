@@ -6,16 +6,6 @@ import {fileURLToPath} from 'node:url'
 
 export const catalog = JSON.parse(readFileSync(new URL('./plugins.lock.json', import.meta.url)))
 export const numbers=['luckychests','soccer','zombies','eaglervators','locust','triplejump','airplane','space','trees','city','themepark','mathworld','proceduralmaze','economy','underwaterworld']
-export function seats() {
-  return Array.from({length:20},(_,index)=>{
-    const name='Lab'+String(index+1).padStart(2,'0')
-    const bytes=createHash('md5').update('OfflinePlayer:'+name).digest()
-    bytes[6]=(bytes[6]&15)|48
-    bytes[8]=(bytes[8]&63)|128
-    const hex=bytes.toString('hex')
-    return {name,uuid:[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-')}
-  })
-}
 const undercity = ['city','zombies','luckychests','eaglervators']
 export function select(value) {
   const ids = value === 'undercity' || value === 'u' ? undercity :
@@ -42,7 +32,7 @@ function artifact(url, hash) {
 }
 export function provision(ids, label) {
   if (!/^[a-zA-Z0-9_-]{1,40}$/.test(label)) throw Error('Use 1–40 letters, digits, underscores or hyphens for SESSION')
-  const dir = root+'/guest-sessions/'+label+'/'+(ids.join('+')||'vanilla')
+  const dir = root+'/named-sessions/'+label+'/'+(ids.join('+')||'vanilla')
   mkdirSync(root+'/cache',{recursive:true})
   mkdirSync(dir+'/plugins',{recursive:true})
   const selected = ids.map(id=>catalog[id])
@@ -65,12 +55,12 @@ export function provision(ids, label) {
   writeFileSync(dir+'/selection.json',pin)
   if(existsSync(dir+'/ops.json') && JSON.parse(readFileSync(dir+'/ops.json','utf8')).length)
     throw Error('Guest sessions cannot contain operators. Use a new SESSION.')
-  writeFileSync(dir+'/whitelist.json',JSON.stringify(seats(),null,2))
+  // The loopback gateway validates a named profile and one-use ticket before login.
   writeFileSync(dir+'/server.properties',`server-ip=127.0.0.1
 server-port=25565
 online-mode=false
-white-list=true
-enforce-whitelist=true
+white-list=false
+enforce-whitelist=false
 enforce-secure-profile=false\nlog-ips=false
 enable-rcon=false
 enable-query=false

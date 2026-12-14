@@ -1,30 +1,50 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TigerCraft • Bot Lab</title>
 <style>
-*{box-sizing:border-box}body{min-height:100svh;margin:0;display:grid;place-items:center;background:linear-gradient(160deg,#102c30,#091419);color:#f6f8ec;font:17px system-ui}
-main{width:min(90%,420px);padding:32px;border:1px solid #46605b;background:#122327;border-radius:18px}
-small{font:bold 13px monospace;letter-spacing:3px;color:#ffbe65}h1{font-size:46px;letter-spacing:-2px;margin:6px 0}p{color:#c0d7cf;line-height:1.5}
+*{box-sizing:border-box}body{min-height:100svh;margin:0;display:grid;place-items:center;background:radial-gradient(ellipse at top,#184445,#091419 80%);color:#f6f8ec;font:16px system-ui}
+main{width:min(92vw,520px);padding:clamp(18px,4vw,34px);border:1px solid #46605b;background:#122327;border-radius:18px;box-shadow:0 24px 65px #0005}
+small{font:bold 13px monospace;letter-spacing:3px;color:#ffbe65}h1{font-size:44px;letter-spacing:-2px;margin:4px 0 24px}
+label,legend{font-weight:650}input,button{font:inherit;color:inherit}#name,button{width:100%;border:1px solid #57777a;border-radius:8px;padding:13px;background:#0a1a1f;margin:8px 0}
+p{color:#bfd1cd;font-size:14px;margin:0 0 18px}fieldset{margin:0;padding:0;border:none}section{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:10px 0 16px}
+section label{position:relative;text-align:center;padding:12px 0 8px;background:#20393f;border:2px solid transparent;border-radius:9px;cursor:pointer;font-size:14px}
+section label:has(:checked){border-color:#ffbe65;background:#32423c}section input{position:absolute;opacity:0}section label:focus-within{outline:2px solid white}
+canvas{display:block;margin:0 auto 6px;width:40px;height:80px;image-rendering:pixelated}
+button{background:#ffbe65;color:#162327;font-weight:750;cursor:pointer}button:disabled{opacity:.65}#message{margin:6px 0 0;color:#ffca90}
 </style>
 <main><small>BOT LAB / MULTIPLAYER</small><h1>TigerCraft</h1>
-<p role="status" id="message">Joining the world…</p></main>
+<form><label for="name">In-game username</label><input id="name" required minlength="3" maxlength="16" pattern="[a-zA-Z0-9_]{3,16}" autocomplete="off" placeholder="e.g. CopperFox" autofocus>
+<p>Use a nickname, never your real name. Choose 3–16 letters, numbers or underscores.</p>
+<fieldset><legend>Choose your skin</legend><section></section></fieldset>
+<button>Join world →</button><p id="message" role="status"></p></form></main>
 <script>
-const message=document.getElementById('message')
-async function join(){
-  try {
-    const response=await fetch('/guest-session',{mode:'same-origin',cache:'no-store',headers:{'X-TigerCraft-Join':'__JOIN_TOKEN__'}})
-    if(response.ok){
-      if((await fetch('/seat')).ok)return location.replace('/')
-      message.textContent='Allow cookies for this site, then reload.'
-      return
-    }
-    if(response.status===403){
-      const detail=await response.json().catch(()=>null)
-      message.textContent=detail?.reason==='reload'?'The session changed. Reload to join the current world.':'Forwarding denied access (403). Check port 8080 in the current Codespace.'
-      return
-    }
-    message.textContent=response.status===409?'All seats are in use or reserved. Checking again shortly…':'Waiting for the world to start…'
-  }catch{message.textContent='Reconnecting…'}
-  setTimeout(join,4000+Math.random()*1500)
+const field=document.querySelector('#name'),message=document.querySelector('#message'),button=document.querySelector('button')
+field.value=localStorage.tcName||''
+const suits=['Ember','Tide','Fern','Nova','Frost','Onyx']
+for(const id of suits){
+ const label=document.createElement('label')
+ label.innerHTML='<input type="radio" name="skin" value="'+id+'"><canvas width="16" height="32"></canvas>'+id
+ document.querySelector('section').append(label)
+ label.firstChild.checked=id===(suits.includes(localStorage.tcSkin)?localStorage.tcSkin:'Ember')
+ const ctx=label.querySelector('canvas').getContext('2d'),img=new Image()
+ img.onload=()=>{for(const [x,y,w,h,a,b] of [[8,8,8,8,4,0],[20,20,8,12,4,8],[44,20,4,12,0,8],[36,52,4,12,12,8],[4,20,4,12,4,20],[20,52,4,12,8,20]])ctx.drawImage(img,x,y,w,h,a,b,w,h)}
+ img.src='/suits/'+id
 }
-join()
+document.querySelector('form').onsubmit=async e=>{
+ e.preventDefault()
+ const name=field.value,skin=document.querySelector(':checked').value
+ button.disabled=true
+ message.textContent='Joining the world…'
+ try{
+ const response=await fetch('/guest-session',{mode:'same-origin',cache:'no-store',headers:{'X-TigerCraft-Join':'__JOIN_TOKEN__','X-Player-Name':name,'X-Player-Suit':skin}})
+ if(response.ok){
+   if(!(await fetch('/seat')).ok)throw Error('Allow cookies for this site to join.')
+   localStorage.tcName=name;localStorage.tcSkin=skin
+   location.replace('/?play=1')
+   return
+ }
+ const reason=(await response.json().catch(()=>({}))).reason
+ message.textContent=({name:'Name taken or reserved. Try another nickname.',busy:'Close your other game tab first.',full:'All 20 seats are occupied or reserved.',reload:'Refresh to join the current session.'})[reason]||'World unavailable. Try again after startup.'
+ }catch(error){message.textContent=error.message}
+ button.disabled=false
+}
 </script></html>

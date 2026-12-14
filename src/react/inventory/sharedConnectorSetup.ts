@@ -165,10 +165,12 @@ export function buildItemMapper (version: string) {
         ? flat(nameRaw).map((p: any) => (typeof p === 'string' ? p : p.text)).join('')
         : slot.displayName
 
+      const [title, ...lore] = displayName.split('\n')
       return {
         ...mapped,
         name: slot.name,
-        displayName,
+        displayName: title || slot.displayName,
+        ...(lore.length ? { lore } : {}),
         texture,
         blockTexture,
         durability: (typeof slot.maxDurability === 'number' && typeof slot.durabilityUsed === 'number')

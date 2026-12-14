@@ -12,7 +12,7 @@ export default function ScoreboardProvider () {
     const updateSidebarScoreboard = () => {
       addStatPerSec('scoreboard')
       if (bot.scoreboard.sidebar) {
-        setTitle(bot.scoreboard.sidebar.title)
+        setTitle(bot.scoreboard.sidebar.name === 'settlement' ? 'Settlement' : bot.scoreboard.sidebar.title)
         setItems([...bot.scoreboard.sidebar.items])
         setOpen(true)
       } else {
@@ -20,6 +20,8 @@ export default function ScoreboardProvider () {
       }
     }
 
+    // Paper may send all initial rows before this component mounts.
+    queueMicrotask(updateSidebarScoreboard)
     bot.on('scoreboardCreated', updateSidebarScoreboard) // not used atm but still good to have
     bot.on('scoreboardTitleChanged', updateSidebarScoreboard)
     bot.on('scoreUpdated', updateSidebarScoreboard)

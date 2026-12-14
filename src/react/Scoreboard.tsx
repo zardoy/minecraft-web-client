@@ -17,20 +17,20 @@ const ScoreboardBase = ({ title, items, open, style }: ScoreboardProps) => {
   if (!open) return null
 
   return (
-    <div className='scoreboard-container' style={style}>
+    <div className='scoreboard-container' data-settlement={title === 'Settlement'} style={style}>
       <div className='scoreboard-title'>
-        <MessageFormattedString message={title} />
+        <MessageFormattedString message={title} fallbackColor="white" />
       </div>
       {
         items.map((item) => {
-          const message = item.displayName ?? item.name
+          const message = title === 'Settlement' ? item.name : (item.displayName ?? item.name)
           return <div key={reactKeyForMessage(message) + '_' + item.value} className='item-container'>
             <div className='item-name'>
               <MessageFormattedString message={message} />
             </div>
-            <div className='item-value'>
+            {title !== 'Settlement' && <div className='item-value'>
               {item.value}
-            </div>
+            </div>}
           </div>
         })
       }

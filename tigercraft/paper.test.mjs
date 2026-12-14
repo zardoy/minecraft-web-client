@@ -12,7 +12,7 @@ test('catalog pins all legacy activities and authenticated download inputs',()=>
     assert.match(p.path,/^dist\/[a-zA-Z0-9.-]+\.jar$/)
     assert.ok(['1.21','1.21.11'].includes(p.api))
   }
-  assert.equal(catalog.economy.version,'0.3.0')
+  assert.equal(catalog.economy.version,'0.4.0')
   assert.equal(catalog.eaglervators.version,'1.0.1')
 })
 test('stable world keys and incompatible activities',()=>{
@@ -35,7 +35,7 @@ test('parse fragmented Paper status and omit player identities',()=>{
 })
 
 import {toggle} from './picker.mjs'
-import {numbers,seats} from './paper.mjs'
+import {numbers} from './paper.mjs'
 test('stable numeric toggles, reset and conflict recovery',()=>{
   assert.deepEqual([...numbers].sort(),Object.keys(catalog).sort())
   assert.deepEqual(toggle([],'1'),['luckychests'])
@@ -48,12 +48,26 @@ test('stable numeric toggles, reset and conflict recovery',()=>{
   for(const input of ['1','16','-1','1,1','bad'])assert.throws(()=>toggle(active,input))
   assert.deepEqual(active,['economy'])
 })
-test('guest list contains twenty distinct anonymous slots',()=>{
-  assert.equal(new Set(seats().map(s=>s.uuid)).size,20)
-  assert.equal(seats()[0].name,'Lab01')
-  assert.equal(seats().at(-1).name,'Lab20')
+import {profiles} from './profiles.mjs'
+import {mkdtempSync,rmSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {tooltip} from '../src/mineflayer/itemText.mjs'
+test('nicknames survive restart, require their own profile key and retain capitalization',()=>{
+  const dir=mkdtempSync(tmpdir()+'/bot-lab-')
+  try{
+    const file=dir+'/profiles.json',registry=profiles(file)
+    for(const bad of ['Lab01','a','real name','__proto__','../oops','abcdefghijklmnopq'])assert.equal(registry.reserve(bad,'Fern'),null)
+    const a=registry.reserve('CopperFox','Fern')
+    const next=profiles(file)
+    assert.equal(next.reserve('copperfox','Tide'),null)
+    assert.equal(next.reserve('copperfox','Tide',a.secret).username,'CopperFox')
+    assert.equal(next.find('CopperFox').skin,'Tide')
+  }finally{rmSync(dir,{recursive:true,force:true})}
 })
-
+test('shop text resolves NBT extras and price lines without serializing objects',()=>{
+  const line=text=>({type:'compound',value:{text:{type:'string',value:''},extra:{type:'list',value:{type:'string',value:[text]}}}})
+  assert.equal(tooltip(line('RAW COPPER'),[line('$2.50 each'),line('Shift: sell up to 32')]),'RAW COPPER\n$2.50 each\nShift: sell up to 32')
+})
 import {loginGuard} from './login.mjs'
 import {once} from 'node:events'
 test('only forward a complete protocol 774 login for the assigned seat',async()=>{

@@ -1,6 +1,6 @@
 .scoreboard-container {
-  z-index: -2;
-  /* pointer-events: none; */
+  z-index: 1;
+  pointer-events: none;
   white-space: nowrap;
   position: fixed;
   right: 0px;
@@ -34,4 +34,13 @@
 .item-value {
   margin-left: auto;
   color: lightcoral;
+}
+
+.scoreboard-container[data-settlement="true"] {
+  font-size: clamp(4px, 0.36rem, 7px);
+  background-color: rgba(9, 18, 27, .78);
+  max-height: 82%;
+  padding: 4px 6px;
+  color: white;
+  border-radius: 3px;
 }
