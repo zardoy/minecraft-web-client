@@ -1,3 +1,4 @@
+import {sameBrowserOrigin} from './origin.mjs'
 import {loginGuard} from './login.mjs'
 import {connect} from 'node:net'
 import {WebSocketServer,createWebSocketStream} from 'ws'
@@ -8,7 +9,7 @@ export function attachBridge(server, origin, admit) {
     socket.on('error',()=>socket.destroy())
     const seat=admit(req)
     if(req.method!=='GET'||req.url!=='/play?client_mcraft='||
-       req.headers.origin!==origin||wss.clients.size>=24||!seat || seat.socket){
+       !sameBrowserOrigin(req.headers,origin)||wss.clients.size>=24||!seat || seat.socket){
       socket.end('HTTP/1.1 403 Forbidden\r\nConnection: close\r\nContent-Length: 0\r\n\r\n')
       return
     }

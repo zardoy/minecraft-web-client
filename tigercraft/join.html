@@ -11,14 +11,15 @@ small{font:bold 13px monospace;letter-spacing:3px;color:#ffbe65}h1{font-size:46p
 const message=document.getElementById('message')
 async function join(){
   try {
-    const response=await fetch('/join',{method:'POST'})
+    const response=await fetch('/guest-session',{mode:'same-origin',cache:'no-store',headers:{'X-TigerCraft-Join':'__JOIN_TOKEN__'}})
     if(response.ok){
       if((await fetch('/seat')).ok)return location.replace('/')
       message.textContent='Allow cookies for this site, then reload.'
       return
     }
     if(response.status===403){
-      message.textContent='Open the forwarded game link in its own tab.'
+      const detail=await response.json().catch(()=>null)
+      message.textContent=detail?.reason==='reload'?'The session changed. Reload to join the current world.':'Forwarding denied access (403). Check port 8080 in the current Codespace.'
       return
     }
     message.textContent=response.status===409?'All seats are in use or reserved. Checking again shortly…':'Waiting for the world to start…'

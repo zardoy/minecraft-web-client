@@ -77,3 +77,18 @@ test('only forward a complete protocol 774 login for the assigned seat',async()=
     assert.equal(wrong.readableLength,0)
   }
 })
+
+import {sameBrowserOrigin} from './origin.mjs'
+test('Codespaces proxy origin rewriting preserves same-origin WebSockets only',()=>{
+  const expected='https://class-demo-8080.app.github.dev'
+  const local='http://localhost:8080'
+  assert.ok(sameBrowserOrigin({origin:expected},expected))
+  assert.ok(sameBrowserOrigin({origin:local,'sec-fetch-site':'same-origin'},expected))
+  assert.ok(sameBrowserOrigin({'sec-fetch-site':'same-origin'},expected))
+  assert.equal(sameBrowserOrigin({origin:local},expected),false)
+  for(const site of ['same-site','cross-site']){
+    assert.equal(sameBrowserOrigin({origin:local,'sec-fetch-site':site},expected),false)
+    assert.equal(sameBrowserOrigin({origin:expected,'sec-fetch-site':site},expected),false)
+  }
+  assert.equal(sameBrowserOrigin({origin:'https://other.example','sec-fetch-site':'same-origin'},expected),false)
+})

@@ -10,7 +10,8 @@ import {attachBridge} from './bridge.mjs'
 const space=process.env.CODESPACE_NAME
 const origin=space?'https://'+space+'-8080.'+(process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN||'app.github.dev'):'http://127.0.0.1:8080'
 const guests=seats().map(({name})=>({username:name}))
-const gate=readFileSync('tigercraft/join.html','utf8')
+const joinToken=randomBytes(32).toString('hex')
+const gate=readFileSync('tigercraft/join.html','utf8').replace('__JOIN_TOKEN__',joinToken)
 function seat(req){
   const token=req.headers.cookie?.match(/(?:^|;\s*)tc_guest=([0-9a-f]{64})(?:;|$)/)?.[1]
   if(token)return guests.find(g=>g.token===token&&(g.socket||Date.now()-g.last<600000))
@@ -34,8 +35,12 @@ async function check(){
 }
 check()
 app.get('/healthz',(_,res)=>res.json({paper:ready,protocol:774}))
-app.post('/join',(req,res)=>{
-  if(req.headers.origin!==origin)return res.sendStatus(403)
+// A same-origin fetch reads the page nonce. No CORS or credentials in the URL.
+// GET avoids forwarded form POST checks. Never allocate on a page preview or HEAD.
+app.get('/guest-session',(req,res)=>{
+  const site=req.headers['sec-fetch-site']
+  if(req.method!=='GET'||req.headers['x-tigercraft-join']!==joinToken||(site&&site!=='same-origin'))
+    return res.status(403).json({reason:'reload'})
   if(!ready)return res.sendStatus(503)
   const g=seat(req)||guests.find(g=>!g.token)||guests.find(g=>!g.socket&&Date.now()-g.last>=600000)
   if(!g)return res.sendStatus(409)
