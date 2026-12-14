@@ -25,11 +25,11 @@
     <!-- // #region initial loader -->
     <script async>
       const loadingDiv = /* html */ `
-      <div class="initial-loader" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10001; transition: opacity 0.3s ease-in-out; opacity: 1;">
+      <div class="initial-loader" style="position: fixed; top: 0; left: 0; width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 10001; transition: opacity 0.9s ease-in-out; opacity: 1;">
         <div class="initial-loader-background" style="position: absolute; top: 0; left: 0; width: 100%; height: 100%; background-size: cover; background-position: center; z-index: -1; background-image: url('./loading-bg.jpg');"></div>
-        <div class="initial-loader-content" style="display: flex; flex-direction: column; align-items: center; justify-content: center; z-index: 1;">
-          <div class="initial-loader-loading-title">Loading...</div>
-          <div class="initial-loader-loading-subtitle">A true Minecraft client in your browser!</div>
+        <div class="initial-loader-content" style="display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding-bottom: 28px; z-index: 1;">
+          <div class="initial-loader-loading-title">Loading TigerCraft...</div>
+          <div class="initial-loader-loading-subtitle">Bot Lab • Multiplayer</div>
         </div>
         <div class="initial-loader-error" style="display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; flex-direction: column; align-items: center; justify-content: center; z-index: 2;">
           <h1 class="initial-loader-error-title">Failed to load</h1>
@@ -151,14 +151,17 @@
         overflow: hidden;
       }
       .initial-loader-background {
-        filter: brightness(0.5) blur(6px);
-        transform: scale(1.04);
+        filter: none;
       }
       .initial-loader-loading-title {
         color: white;
         font-family: mojangles, monospace;
         font-weight: 500;
-        font-size: calc(var(--font-size) * 1.2);
+        font-size: 15px;
+        background: rgba(4,8,18,.78);
+        border: 2px solid rgba(255,176,92,.48);
+        padding: 8px 13px;
+        color: #ffe2bd;
         text-align: center;
         text-shadow: 2px 2px #000000;
       }
@@ -166,7 +169,9 @@
         color: rgb(176, 176, 176);
         font-family: mojangles, monospace;
         font-weight: 500;
-        font-size: var(--font-size);
+        font-size: 13px;
+        background: rgba(4,8,18,.7);
+        padding: 4px 10px;
         margin-top: 8px;
         text-align: center;
         text-shadow: 2px 2px #000000;
@@ -210,6 +215,9 @@
         text-align: center;
         display: none;
       }
+      @media (prefers-reduced-motion: reduce) {
+        .initial-loader { transition-duration: 0.01s !important; }
+      }
       @media screen and (min-width: 550px) {
         .initial-loader {
           --font-size: 30px;
@@ -228,7 +236,7 @@
       }
     </script> -->
     <!-- TigerCraft: upstream visitor analytics removed. -->
-    <title>Minecraft Web Client</title>
+    <title>TigerCraft</title>
     <!-- <link rel="canonical" href="https://mcraft.fun"> -->
     <meta name="description" content="Minecraft Java Edition Client in Browser — Full Multiplayer Support, Server Connect, Offline Play — Join real Minecraft servers">
     <meta name="keywords" content="Play, Minecraft, Online, Web, Java, Server, Single player, Javascript, PrismarineJS, Voxel, WebGL, Three.js">
@@ -236,7 +244,7 @@
     <meta name="language" content="English">
     <meta name="theme-color" content="#349474">
     <meta name='viewport' content='width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover'>
-    <meta property="og:title" content="Minecraft Web Client" />
+    <meta property="og:title" content="TigerCraft" />
     <meta property="og:type" content="website" />
     <meta name="format-detection" content="telephone=no">
   </head>

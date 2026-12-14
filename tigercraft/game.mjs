@@ -1,5 +1,5 @@
 import {profiles} from './profiles.mjs'
-import {textures} from './skins.mjs'
+import {textures,skinCatalog} from './skins.mjs'
 import {issueTicket,claimTicket} from './tickets.mjs'
 import express from 'express'
 import compression from 'compression'
@@ -15,7 +15,8 @@ const space=process.env.CODESPACE_NAME
 const origin=space?'https://'+space+'-8080.'+(process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN||'app.github.dev'):'http://127.0.0.1:8080'
 const guests=Array.from({length:20},()=>({}))
 const joinToken=randomBytes(32).toString('hex')
-const gate=readFileSync('tigercraft/join.html','utf8').replace('__JOIN_TOKEN__',joinToken)
+const gate=readFileSync('tigercraft/join.html','utf8').replace('__JOIN_TOKEN__',joinToken).replace('__SKIN_CATALOG__',JSON.stringify(skinCatalog(skins)))
+const splash=readFileSync('assets/loading-bg.jpg')
 function seat(req){
   const token=req.headers.cookie?.match(/(?:^|;\s*)tc_guest=([0-9a-f]{64})(?:;|$)/)?.[1]
   if(token)return guests.find(g=>g.token===token&&(g.socket||Date.now()-g.last<600000))
@@ -41,6 +42,7 @@ check()
 app.get('/healthz',(_,res)=>res.json({paper:ready,protocol:774}))
 // A same-origin fetch reads the page nonce. No CORS or credentials in the URL.
 // GET avoids forwarded form POST checks. Never allocate on a page preview or HEAD.
+app.get('/tigercraft-splash.jpg',(_,res)=>res.type('jpg').send(splash))
 app.get('/suits/:id',(req,res)=>{
   const png=skins.get(req.params.id)
   if(!png)return res.sendStatus(404)

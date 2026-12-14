@@ -6,7 +6,13 @@
 bash startup.sh
 ```
 
-All plugins start off. Type a number and press Enter to toggle it. Repeat to switch it off. Press Enter on a blank line to launch your selection, including vanilla if empty. Use 0 to clear, U to toggle Undercity or Q to quit. You can also use `bash startup.sh --lab 14` for Economy. Review the Minecraft EULA on first use. Wait for Paper's Done message and the activity's own initialization. Open 8080. Pick a nickname and a robot skin, then click Join world. In Economy type /jobs and confirm a profession with the emerald. In the Paper terminal type `plugins` to check enabled names, `tps` and `mspt` for server timing, then `stop` to save. Running `bash startup.sh --diagnostic` retains the browser-only diagnostic. If the page still shows network checks, stop the old process, update tigercraft and run the default command.
+All plugins start off. Type a number and press Enter to toggle it. Repeat to switch it off. Press Enter on a blank line to launch your selection, including vanilla if empty. Use 0 to clear, U to toggle Undercity or Q to quit. You can also use `bash startup.sh --lab 14` for Economy. Review the Minecraft EULA on first use. Wait for Paper's Done message and the activity's own initialization. Open 8080. Pick a nickname and a skin, then click Join world. In Economy type /jobs and confirm a profession with the emerald. In the Paper terminal type `plugins` to check enabled names, `tps` and `mspt` for server timing, then `stop` to save. Running `bash startup.sh --diagnostic` retains the browser-only diagnostic. If the page still shows network checks, stop the old process, update tigercraft and run the default command.
+
+## Skin gallery and branding
+
+The login and game loader reuse the original TigerCraft splash from the legacy repo. The gallery contains six original robot suits and 22 new original wide-arm designs grouped into Adventurers, Heroes, Fantasy and Animals. The nine Minecraft classic wide-arm textures are also listed if present and valid in the existing locally built entity assets; no new Mojang textures are downloaded or committed. See [asset register](TIGERCRAFT-ASSETS.md). Existing skin IDs and profile ownership are preserved. Choose another skin using the same nickname to change your appearance. The gallery never loads from external skin sites or accepts unmoderated uploads.
+
+Keep classroom development on `tigercraft`; `next` is the base web client. Review and test upstream changes before integrating them.
 
 ## Browser playtest
 

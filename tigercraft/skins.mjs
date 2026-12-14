@@ -1,5 +1,13 @@
 // Original Bot Lab robot suits. Four faces per limb and independent top/bottom UVs.
 import sharp from 'sharp'
+import {readFile} from 'node:fs/promises'
+import {designs,rawSkin} from './skin-art.mjs'
+export const defaultNames=['Steve','Alex','Ari','Efe','Kai','Makena','Noor','Sunny','Zuri']
+export function skinCatalog(images){
+  const category=id=>defaultNames.includes(id)?'Minecraft classics':designs[id]?.[0]||'Robot suits'
+  const name=id=>id.replace(/([a-z])([A-Z])/g,'$1 $2')
+  return [...defaultNames,...Object.keys(designs),...Object.keys(suits)].filter(id=>images.has(id)).map(id=>({id,name:name(id),category:category(id)}))
+}
 export const suits={
   Ember:['#e65d30','#ffda71'],Tide:['#168bb6','#6ef5df'],Fern:['#389464','#d3ff82'],
   Nova:['#834dd6','#ffabd5'],Frost:['#9ebcda','#ffffff'],Onyx:['#394557','#fcbc37']
@@ -32,6 +40,18 @@ export async function textures(){
       box(x,y+11,16,2,base)
     }
     images.set(name,await sharp(data,{raw:{width:64,height:64,channels:4}}).png().toBuffer())
+  }
+  for(const id of Object.keys(designs)){
+    images.set(id,await sharp(rawSkin(id),{raw:{width:64,height:64,channels:4}}).png().toBuffer())
+  }
+  // The build already copies the installed mc-assets entity textures into dist.
+  // Use wide versions for the current renderer; do not download or commit new Mojang PNGs.
+  for(const id of defaultNames){
+    try{
+      const png=await readFile('dist/textures/entity/player/wide/'+id.toLowerCase()+'.png')
+      const info=await sharp(png).metadata()
+      if(info.format==='png'&&info.width===64&&info.height===64)images.set(id,png)
+    }catch{ /* Optional asset: original skins remain available. */ }
   }
   return images
 }

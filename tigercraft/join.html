@@ -1,44 +1,72 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TigerCraft • Bot Lab</title>
 <style>
-*{box-sizing:border-box}body{min-height:100svh;margin:0;display:grid;place-items:center;background:radial-gradient(ellipse at top,#184445,#091419 80%);color:#f6f8ec;font:16px system-ui}
-main{width:min(92vw,520px);padding:clamp(18px,4vw,34px);border:1px solid #46605b;background:#122327;border-radius:18px;box-shadow:0 24px 65px #0005}
-small{font:bold 13px monospace;letter-spacing:3px;color:#ffbe65}h1{font-size:44px;letter-spacing:-2px;margin:4px 0 24px}
-label,legend{font-weight:650}input,button{font:inherit;color:inherit}#name,button{width:100%;border:1px solid #57777a;border-radius:8px;padding:13px;background:#0a1a1f;margin:8px 0}
-p{color:#bfd1cd;font-size:14px;margin:0 0 18px}fieldset{margin:0;padding:0;border:none}section{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:10px 0 16px}
-section label{position:relative;text-align:center;padding:12px 0 8px;background:#20393f;border:2px solid transparent;border-radius:9px;cursor:pointer;font-size:14px}
+*{box-sizing:border-box}body{min-height:100svh;margin:0;display:grid;place-items:center;padding:24px 0;background:linear-gradient(#091419b8,#091419e8),url('/tigercraft-splash.jpg') center/cover fixed;color:#f6f8ec;font:16px system-ui}
+main{width:min(94vw,720px);padding:clamp(18px,4vw,34px);border:1px solid #46605b;background:#122327f5;border-radius:18px;box-shadow:0 24px 65px #0008}
+small{font:bold 13px monospace;letter-spacing:3px;color:#ffbe65}h1{font-size:44px;letter-spacing:-2px;margin:4px 0 20px}label,legend{font-weight:650}
+input,button,select{font:inherit;color:inherit}#name,button,select{width:100%;border:1px solid #57777a;border-radius:8px;padding:12px;background:#0a1a1f;margin:8px 0}
+p{color:#bfd1cd;font-size:14px;margin:0 0 12px}fieldset{margin:0;padding:0;border:none;min-width:0}
+.gallery{max-height:min(40svh,360px);overflow-y:auto;padding:3px 5px 8px;margin:4px -5px 10px;scrollbar-color:#57777a #122327}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:1.6px;color:#bfd1cd;margin:12px 0 6px}
+section{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:8px}
+section label{position:relative;text-align:center;padding:8px 3px 6px;background:#20393f;border:2px solid transparent;border-radius:9px;cursor:pointer;font-size:12px;overflow-wrap:anywhere}
 section label:has(:checked){border-color:#ffbe65;background:#32423c}section input{position:absolute;opacity:0}section label:focus-within{outline:2px solid white}
-canvas{display:block;margin:0 auto 6px;width:40px;height:80px;image-rendering:pixelated}
-button{background:#ffbe65;color:#162327;font-weight:750;cursor:pointer}button:disabled{opacity:.65}#message{margin:6px 0 0;color:#ffca90}
+canvas{display:block;margin:0 auto 5px;width:40px;height:80px;image-rendering:pixelated}button{background:#ffbe65;color:#162327;font-weight:750;cursor:pointer}button:disabled{opacity:.65}#message{margin:6px 0 0;color:#ffca90}
+#splash{position:fixed;inset:0;z-index:10;background:#08101f url('/tigercraft-splash.jpg') center/cover no-repeat;display:grid;place-items:end center;padding:28px;transition:opacity .9s ease;pointer-events:none}
+#splash span{border:2px solid #ffb05c7a;background:#040812bb;padding:8px 13px;color:#ffe2bd;font:bold 13px monospace;letter-spacing:2px}
+#splash.fade{opacity:0}@media(prefers-reduced-motion:reduce){#splash{transition:none}}
 </style>
 <main><small>BOT LAB / MULTIPLAYER</small><h1>TigerCraft</h1>
-<form><label for="name">In-game username</label><input id="name" required minlength="3" maxlength="16" pattern="[a-zA-Z0-9_]{3,16}" autocomplete="off" placeholder="e.g. CopperFox" autofocus>
+<form><label for="name">In-game username</label><input id="name" required minlength="3" maxlength="16" pattern="[a-zA-Z0-9_]{3,16}" autocomplete="off" placeholder="e.g. CopperFox">
 <p>Use a nickname, never your real name. Choose 3–16 letters, numbers or underscores.</p>
-<fieldset><legend>Choose your skin</legend><section></section></fieldset>
+<fieldset><legend>Choose your skin</legend><label for="category">Show category</label><select id="category"><option value="">All skins</option></select><p id="selection" aria-live="polite"></p><div class="gallery"></div></fieldset>
 <button>Join world →</button><p id="message" role="status"></p></form></main>
+<div id="splash" aria-hidden="true"><span>LOADING TIGERCRAFT...</span></div>
 <script>
-const field=document.querySelector('#name'),message=document.querySelector('#message'),button=document.querySelector('button')
-field.value=localStorage.tcName||''
-const suits=['Ember','Tide','Fern','Nova','Frost','Onyx']
-for(const id of suits){
- const label=document.createElement('label')
- label.innerHTML='<input type="radio" name="skin" value="'+id+'"><canvas width="16" height="32"></canvas>'+id
- document.querySelector('section').append(label)
- label.firstChild.checked=id===(suits.includes(localStorage.tcSkin)?localStorage.tcSkin:'Ember')
- const ctx=label.querySelector('canvas').getContext('2d'),img=new Image()
- img.onload=()=>{for(const [x,y,w,h,a,b] of [[8,8,8,8,4,0],[20,20,8,12,4,8],[44,20,4,12,0,8],[36,52,4,12,12,8],[4,20,4,12,4,20],[20,52,4,12,8,20]])ctx.drawImage(img,x,y,w,h,a,b,w,h)}
- img.src='/suits/'+id
+const field=document.querySelector('#name'),message=document.querySelector('#message'),button=document.querySelector('button'),category=document.querySelector('#category'),gallery=document.querySelector('.gallery')
+const catalog=__SKIN_CATALOG__
+const saved=key=>{try{return localStorage.getItem(key)}catch{return null}}
+const save=(key,value)=>{try{localStorage.setItem(key,value)}catch{}}
+field.value=saved('tcName')||''
+let selected=catalog.find(s=>s.id===saved('tcSkin'))?.id||catalog.find(s=>s.id==='Steve')?.id||'Trailblazer'
+const groups=new Map()
+for(const skin of catalog){
+ if(!groups.has(skin.category)){
+  const option=document.createElement('option');option.value=skin.category;option.textContent=skin.category;category.append(option)
+  const group=document.createElement('div'),heading=document.createElement('h2'),section=document.createElement('section')
+  heading.textContent=skin.category;group.append(heading,section);gallery.append(group);groups.set(skin.category,{group,section})
+ }
+ const label=document.createElement('label'),radio=document.createElement('input'),canvas=document.createElement('canvas')
+ radio.type='radio';radio.name='skin';radio.value=skin.id;radio.checked=skin.id===selected
+ canvas.width=16;canvas.height=32;canvas.setAttribute('aria-hidden','true')
+ label.append(radio,canvas,document.createTextNode(skin.name));groups.get(skin.category).section.append(label)
+ const ctx=canvas.getContext('2d'),img=new Image()
+ img.onload=()=>{
+  const faces=[[8,8,40,8,8,8,4,0],[20,20,20,36,8,12,4,8],[44,20,44,36,4,12,0,8],[36,52,52,52,4,12,12,8],[4,20,4,36,4,12,4,20],[20,52,4,52,4,12,8,20]]
+  for(const [x,y,ox,oy,w,h,a,b] of faces){ctx.drawImage(img,x,y,w,h,a,b,w,h);ctx.drawImage(img,ox,oy,w,h,a,b,w,h)}
+ }
+ img.src='/suits/'+encodeURIComponent(skin.id)
+ radio.addEventListener('change',()=>{selected=skin.id;showSelection()})
 }
+function showSelection(){document.querySelector('#selection').textContent='Selected: '+(catalog.find(s=>s.id===selected)?.name||selected)+' • '+catalog.length+' available'}
+showSelection()
+category.onchange=()=>{for(const [name,{group}] of groups)group.hidden=!!category.value&&name!==category.value;gallery.scrollTop=0}
+const splash=document.querySelector('#splash')
+let dismissed=false
+function dismiss(){if(dismissed)return;dismissed=true;splash.classList.add('fade');setTimeout(()=>splash.remove(),950)}
+const image=new Image()
+image.onload=()=>setTimeout(dismiss,650);image.onerror=dismiss;image.src='/tigercraft-splash.jpg'
+setTimeout(dismiss,2500)
 document.querySelector('form').onsubmit=async e=>{
  e.preventDefault()
- const name=field.value,skin=document.querySelector(':checked').value
+ const name=field.value,skin=selected
  button.disabled=true
  message.textContent='Joining the world…'
  try{
  const response=await fetch('/guest-session',{mode:'same-origin',cache:'no-store',headers:{'X-TigerCraft-Join':'__JOIN_TOKEN__','X-Player-Name':name,'X-Player-Suit':skin}})
  if(response.ok){
    if(!(await fetch('/seat')).ok)throw Error('Allow cookies for this site to join.')
-   localStorage.tcName=name;localStorage.tcSkin=skin
+   save('tcName',name);save('tcSkin',skin)
    location.replace('/?play=1')
    return
  }
