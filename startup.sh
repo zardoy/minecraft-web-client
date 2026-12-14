@@ -6,7 +6,8 @@ if ! command -v node >/dev/null || ! node -e 'process.exit(Number(process.versio
   exit 1
 fi
 case "${1:-}" in
-  "") echo "TigerCraft milestone 1: browser hosting and WebSocket diagnostic only."
+  "") exec bash tigercraft/lab.sh ;;
+  --diagnostic) echo "TigerCraft milestone 1: browser hosting and WebSocket diagnostic only."
       echo "Open port 8080 in Codespaces. No Minecraft game, credentials or relay are exposed."
       exec node tigercraft/host.mjs ;;
   --lab) exec bash tigercraft/lab.sh "${2:-}" ;;
@@ -21,5 +22,5 @@ case "${1:-}" in
   --preview-smoke) exec node tigercraft/preview-smoke.mjs ;;
   --audit-assets) exec node tigercraft/audit-assets.mjs ;;
   --test) exec node --test tigercraft/paper.test.mjs tigercraft/host.test.mjs tigercraft/multiplayer.test.mjs tigercraft/preview.test.mjs ;;
-  *) echo "Usage: bash startup.sh [--lab [id]|--pin-plugin id commit [dist/file.jar]|--verify-plugins|--list-plugins|--bridge-smoke|--status|--check-client|--build-client|--preview|--preview-smoke|--audit-assets|--test]" >&2; exit 2 ;;
+  *) echo "Usage: bash startup.sh [--diagnostic|--lab [id]|--pin-plugin id commit [dist/file.jar]|--verify-plugins|--list-plugins|--bridge-smoke|--status|--check-client|--build-client|--preview|--preview-smoke|--audit-assets|--test]" >&2; exit 2 ;;
 esac

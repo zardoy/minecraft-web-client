@@ -3,10 +3,14 @@
 [Create a Codespace on tigercraft](https://codespaces.new/SMalone16/mc-web-client2026?ref=tigercraft). Choose 4 cores and 16 GB. Rebuild the container if it predates the Java 21 feature. Keep 8080 private. Never forward 25565.
 
 ```bash
-bash startup.sh --lab
+bash startup.sh
 ```
 
-Choose an ID or press Enter for Lucky Chests. Review the Minecraft EULA on first use. Wait for Paper's Done message and the activity's own initialization. Open 8080 and run the checks again. In the Paper terminal type `plugins` to check enabled names, `tps` and `mspt` for server timing, then `stop` to save. Starting without --lab retains the browser-only diagnostic. Neither mode serves gameplay.
+All plugins start off. Type a number and press Enter to toggle it. Repeat to switch it off. Press Enter on a blank line to launch your selection, including vanilla if empty. Use 0 to clear, U to toggle Undercity or Q to quit. You can also use `bash startup.sh --lab 14` for Economy. Review the Minecraft EULA on first use. Wait for Paper's Done message and the activity's own initialization. Open 8080 and run the checks again. In the Paper terminal type `plugins` to check enabled names, `tps` and `mspt` for server timing, then `stop` to save. Running `bash startup.sh --diagnostic` retains the browser-only diagnostic. Neither mode serves gameplay.
+
+## Private guest testing
+
+Paper listens on loopback with offline profiles, a generated whitelist of Lab01–Lab20 and no guest operators. These names can be impersonated by anyone with direct access. Never forward 25565. The web page only serves diagnostics. Guest names are persistent within a world, so reusing a slot can expose previous inventory, scores or property. Use a fresh SESSION for a different group. The server writes game state and logs. Do not enter personal information. Old verified sessions remain separate.
 
 ## Temporary worlds
 
@@ -16,7 +20,7 @@ SESSION=dec14 bash startup.sh --lab undercity
 SESSION=dec15 bash startup.sh --lab economy
 ```
 
-The same label and sorted plugin IDs resume the same data on this Codespace. A new label creates a fresh world. Default label is lab. Data lives under .tigercraft/sessions, outside Git. Do not delete the Codespace while you need its data. For a month-long project stop Paper and copy the whole session directory to approved private storage before changing builds or deleting the Codespace. Restore the directory with the same plugin lock. No automatic expiry or legacy player migration. Never transplant a MathWorld vault or Economy ledger separately.
+The same label and sorted plugin IDs resume the same data on this Codespace. A new label creates a fresh world. Default label is lab. Data lives under .tigercraft/guest-sessions, outside Git. Do not delete the Codespace while you need its data. For a month-long project stop Paper and copy the whole session directory to approved private storage before changing builds or deleting the Codespace. Restore the directory with the same plugin lock. No automatic expiry or legacy player migration. Never transplant a MathWorld vault or Economy ledger separately.
 
 ## Verified builds
 
@@ -51,6 +55,6 @@ Use `bash startup.sh --list-plugins` and `bash startup.sh --verify-plugins` to c
 ## Deployment gates
 
 1. In a second terminal run `bash startup.sh --status` while Paper runs. After `bash startup.sh --check-client`, run `bash startup.sh --bridge-smoke`. The latter opens a temporary loopback WebSocket listener with a random test cookie and fixed destination. It checks origin, admission and destination rejection plus concurrent protocol replies. It is intentionally disconnected from the public host. A server status request does not perform login or load chunks.
-2. Resolve [client asset permissions](TIGERCRAFT-ASSETS.md) and run the [private build and menu checks](TIGERCRAFT.md). Validate the licensed account flow, session join and signed profiles on a real network. This test environment failed DNS for api.minecraftservices.com and Paper's version check. Keep online mode, secure profiles and the whitelist enabled. Confirm the roster before testing. Wire the bridge to the approved browser build with server-validated short-lived per-player sessions. The probe cookie cannot provide player identity.
+2. Resolve [client asset permissions](TIGERCRAFT-ASSETS.md) and run the [private build and menu checks](TIGERCRAFT.md). Wire the approved client to short-lived, teacher-controlled guest sessions. Assign each browser a unique server-selected Lab01–Lab20 slot and bind reconnects to that slot. No student account, email, real name or Microsoft sign-in. Test duplicate and expired access before sharing.
 3. Verify a single Chromebook join, stop/restart and reconnect. Repeat with two players, then 20 sharing the school network. Compare vanilla, each solo activity and Undercity. Run cold and warm trials, record first-attempt success and disconnect stage. Target 20/20 joins, 20 TPS, p95 below 40 ms/tick and at least 30 FPS in water and at spawn. Measure chunk generation separately. Current distances of 5 view and 4 simulation are starting points. Check distant mobs and activity triggers before tuning.
 4. Publish only the approved same-origin HTTPS/WSS service after these tests. Do not distribute the diagnostic, preview or upstream proxy as a student game link.

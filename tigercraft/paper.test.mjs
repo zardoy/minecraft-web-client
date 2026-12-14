@@ -33,3 +33,23 @@ test('parse fragmented Paper status and omit player identities',()=>{
   assert.deepEqual(parseStatus(buf),{protocol:774,capacity:20})
   assert.throws(()=>parseStatus(packet(773)))
 })
+
+import {toggle} from './picker.mjs'
+import {numbers,seats} from './paper.mjs'
+test('stable numeric toggles, reset and conflict recovery',()=>{
+  assert.deepEqual([...numbers].sort(),Object.keys(catalog).sort())
+  assert.deepEqual(toggle([],'1'),['luckychests'])
+  assert.deepEqual(toggle(['luckychests'],'1'),[])
+  assert.deepEqual(toggle([],'14'),['economy'])
+  assert.deepEqual(toggle([],'15'),['underwaterworld'])
+  assert.deepEqual(toggle(['trees'],'0'),[])
+  assert.deepEqual(toggle([],'u'),select('undercity'))
+  const active=['economy']
+  for(const input of ['1','16','-1','1,1','bad'])assert.throws(()=>toggle(active,input))
+  assert.deepEqual(active,['economy'])
+})
+test('guest list contains twenty distinct anonymous slots',()=>{
+  assert.equal(new Set(seats().map(s=>s.uuid)).size,20)
+  assert.equal(seats()[0].name,'Lab01')
+  assert.equal(seats().at(-1).name,'Lab20')
+})

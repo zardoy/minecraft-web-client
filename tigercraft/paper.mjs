@@ -5,10 +5,21 @@ import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 export const catalog = JSON.parse(readFileSync(new URL('./plugins.lock.json', import.meta.url)))
+export const numbers=['luckychests','soccer','zombies','eaglervators','locust','triplejump','airplane','space','trees','city','themepark','mathworld','proceduralmaze','economy','underwaterworld']
+export function seats() {
+  return Array.from({length:20},(_,index)=>{
+    const name='Lab'+String(index+1).padStart(2,'0')
+    const bytes=createHash('md5').update('OfflinePlayer:'+name).digest()
+    bytes[6]=(bytes[6]&15)|48
+    bytes[8]=(bytes[8]&63)|128
+    const hex=bytes.toString('hex')
+    return {name,uuid:[hex.slice(0,8),hex.slice(8,12),hex.slice(12,16),hex.slice(16,20),hex.slice(20)].join('-')}
+  })
+}
 const undercity = ['city','zombies','luckychests','eaglervators']
 export function select(value) {
   const ids = value === 'undercity' || value === 'u' ? undercity :
-    value === 'vanilla' ? [] : value.split(',').map(x=>x.trim())
+    value === 'vanilla' ? [] : value.split(',').map(x=>x.trim()).map(x=>/^[1-9][0-9]*$/.test(x)?numbers[Number(x)-1]:x)
   if (ids.some(id=>!Object.hasOwn(catalog,id)) || new Set(ids).size !== ids.length)
     throw Error('Unknown or repeated plugin. See --list-plugins.')
   if (ids.length > 1 && ids.some(id=>['economy','proceduralmaze','underwaterworld','themepark','soccer'].includes(id)))
@@ -31,7 +42,7 @@ function artifact(url, hash) {
 }
 export function provision(ids, label) {
   if (!/^[a-zA-Z0-9_-]{1,40}$/.test(label)) throw Error('Use 1–40 letters, digits, underscores or hyphens for SESSION')
-  const dir = root+'/sessions/'+label+'/'+(ids.join('+')||'vanilla')
+  const dir = root+'/guest-sessions/'+label+'/'+(ids.join('+')||'vanilla')
   mkdirSync(root+'/cache',{recursive:true})
   mkdirSync(dir+'/plugins',{recursive:true})
   const selected = ids.map(id=>catalog[id])
@@ -52,12 +63,15 @@ export function provision(ids, label) {
   copyFileSync(paper,dir+'/paper.jar')
   jars.forEach((jar,i)=>copyFileSync(jar,dir+'/plugins/'+names[i]))
   writeFileSync(dir+'/selection.json',pin)
+  if(existsSync(dir+'/ops.json') && JSON.parse(readFileSync(dir+'/ops.json','utf8')).length)
+    throw Error('Guest sessions cannot contain operators. Use a new SESSION.')
+  writeFileSync(dir+'/whitelist.json',JSON.stringify(seats(),null,2))
   writeFileSync(dir+'/server.properties',`server-ip=127.0.0.1
 server-port=25565
-online-mode=true
+online-mode=false
 white-list=true
 enforce-whitelist=true
-enforce-secure-profile=true
+enforce-secure-profile=false\nlog-ips=false
 enable-rcon=false
 enable-query=false
 max-players=20
@@ -71,7 +85,7 @@ motd=TigerCraft Lab
 if (process.argv[1]===fileURLToPath(import.meta.url)) {
   const arg=process.argv[2]
   if (arg==='--list') {
-    for (const [id,p] of Object.entries(catalog)) console.log(id.padEnd(20),p.title,p.version)
+    numbers.forEach((id,i)=>console.log(String(i+1).padStart(2),id.padEnd(20),catalog[id].title,catalog[id].version))
     console.log('undercity            City + Zombies + Lucky Chests + Eaglervators\nvanilla              No classroom plugins')
   } else if (arg==='--verify') {
     mkdirSync(root+'/cache',{recursive:true})
