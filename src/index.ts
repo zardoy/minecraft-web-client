@@ -553,7 +553,7 @@ export async function connect (connectOptions: ConnectOptions) {
         finalVersion = autoVersionSelect.version
         checkForbiddenVersion(finalVersion)
       }
-      initialLoadingText = `Connecting to server ${server.host}:${server.port ?? 25_565} with version ${finalVersion}`
+      initialLoadingText = `Connecting to server ${parsedServer.isWebSocket ? server.host : server.host + ":" + (server.port ?? 25_565)} with version ${finalVersion}`
     } else if (connectOptions.viewerWsConnect) {
       initialLoadingText = `Connecting to Mineflayer WebSocket server ${connectOptions.viewerWsConnect}`
     } else if (connectOptions.worldStateFileContents) {

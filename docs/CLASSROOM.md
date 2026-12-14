@@ -18,7 +18,7 @@ The bundle is generated from this fork and its dependencies, including game-deri
 
 ## Private guest testing
 
-Paper listens on loopback with offline profiles, a generated whitelist of Lab01–Lab20 and no guest operators. These names can be impersonated by anyone with direct access. Never forward 25565. The web gateway restricts connections to the same origin, checks the guest cookie and matches the login name to the assigned slot. Guest names are persistent within a world, so reusing a slot can expose previous inventory, scores or property. Use a fresh SESSION for a different group. The server writes game state and logs. Do not enter personal information. Old verified sessions remain separate.
+Paper listens on loopback with offline profiles, a generated whitelist of Lab01–Lab20 and no guest operators. These names can be impersonated by anyone with direct access. Never forward 25565. The same-origin HTTP client exchanges its guest cookie for a single-use ticket valid for 30 seconds. The browser sends it in the first WebSocket frame on `/play`. The gateway checks the ticket and matches the login name to the assigned slot before forwarding login packets to Paper. Guest names are persistent within a world, so reusing a slot can expose previous inventory, scores or property. Use a fresh SESSION for a different group. The server writes game state and logs. Do not enter personal information. Old verified sessions remain separate.
 
 ## Temporary worlds
 

@@ -1,3 +1,4 @@
+import {issueTicket,claimTicket} from './tickets.mjs'
 import express from 'express'
 import compression from 'compression'
 import http from 'node:http'
@@ -53,6 +54,14 @@ app.use((req,res,next)=>{
   const g=seat(req)
   if(req.path==='/'&&(!g||!ready))return res.send(gate)
   if(!g)return res.sendStatus(401)
+  if(req.path==='/play-ticket'){
+    const site=req.headers['sec-fetch-site']
+    if(req.method!=='GET'||req.headers['x-tigercraft-play']!=='1'||(site&&site!=='same-origin'))return res.sendStatus(403)
+    if(!ready)return res.sendStatus(503)
+    if(g.socket)return res.sendStatus(409)
+    g.last=Date.now()
+    return res.json({ticket:issueTicket(g)})
+  }
   if(req.path==='/seat')return res.json({username:g.username})
   // The multiplayer build has no optional sound download.
   if(req.path==='/sounds.js')return res.type('js').send('// Silent classroom profile')
@@ -64,5 +73,5 @@ app.use(express.static('dist',{redirect:false,dotfiles:'deny',setHeaders(res,pat
   if(!path.endsWith('.html'))res.setHeader('Cache-Control','private, max-age=0, must-revalidate')
 }}))
 const server=http.createServer(app)
-attachBridge(server,origin,req=>ready&&seat(req))
+attachBridge(server,origin,null,value=>ready&&claimTicket(guests,value))
 server.listen(8080,space?'0.0.0.0':'127.0.0.1',()=>console.log('TigerCraft waiting for Paper on '+origin))

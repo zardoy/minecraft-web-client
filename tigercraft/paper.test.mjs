@@ -92,3 +92,17 @@ test('Codespaces proxy origin rewriting preserves same-origin WebSockets only',(
   }
   assert.equal(sameBrowserOrigin({origin:'https://other.example','sec-fetch-site':'same-origin'},expected),false)
 })
+
+import {issueTicket,claimTicket} from './tickets.mjs'
+test('guest tickets are short-lived, single-use, and scoped to a free seat',()=>{
+  const guests=[{},{}]
+  const ticket=issueTicket(guests[1],0)
+  assert.equal(claimTicket(guests,'',1),undefined)
+  assert.equal(claimTicket(guests,ticket,100),guests[1])
+  assert.equal(claimTicket(guests,ticket,101),undefined)
+  const expired=issueTicket(guests[0],0)
+  assert.equal(claimTicket(guests,expired,30000),undefined)
+  const busy=issueTicket(guests[1])
+  guests[1].socket={}
+  assert.equal(claimTicket(guests,busy),undefined)
+})
