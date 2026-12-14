@@ -27,7 +27,7 @@ if [[ ! -s dist/index.html || ! -d node_modules/ws || $(cat dist/.lab-revision 2
 fi
 echo "Bot Lab guest mode • Lab01 through Lab20 • no Microsoft login"
 echo "Lab data: $dir"
-echo "Game on 8080. Wait for Paper Done before sharing the link and class code. Never forward 25565. Type stop in Paper to save."
+echo "Game on 8080. Wait for Paper Done before sharing the link. Never forward 25565. Type stop in Paper to save."
 node tigercraft/game.mjs &
 host=$!
 trap 'kill "$host" 2>/dev/null || true' EXIT

@@ -1,6 +1,6 @@
 # Minecraft Web Client
 
-> **Teacher lab** — Run `bash startup.sh` on this branch to select plugins and serve the browser game on 8080. Enter the terminal class code to join. [Setup, tested plugins and remaining deployment checks](docs/CLASSROOM.md).
+> **Teacher lab** — Run `bash startup.sh` on this branch to select plugins and serve the browser game on 8080. Open the forwarded link to join automatically. [Setup, tested plugins and remaining deployment checks](docs/CLASSROOM.md).
 
 > **TigerCraft development branch:** Start the safe hosting diagnostic with `bash startup.sh --diagnostic`. See [TigerCraft implementation contract](docs/TIGERCRAFT.md) for the migration gates. Do not expose the upstream unrestricted proxy.
 

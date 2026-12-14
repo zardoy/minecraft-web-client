@@ -9,7 +9,6 @@ import {attachBridge} from './bridge.mjs'
 
 const space=process.env.CODESPACE_NAME
 const origin=space?'https://'+space+'-8080.'+(process.env.GITHUB_CODESPACES_PORT_FORWARDING_DOMAIN||'app.github.dev'):'http://127.0.0.1:8080'
-const code=randomBytes(5).toString('hex')
 const guests=seats().map(({name})=>({username:name}))
 const gate=readFileSync('tigercraft/join.html','utf8')
 function seat(req){
@@ -29,26 +28,26 @@ app.use((req,res,next)=>{
 })
 let ready=false
 async function check(){
-  try{await ping();if(!ready)console.log('Paper responding. Open '+origin+' • Class code: '+code);ready=true}
+  try{await ping();if(!ready)console.log('Paper responding. Open '+origin);ready=true}
   catch{ready=false}
   setTimeout(check,3000).unref()
 }
 check()
 app.get('/healthz',(_,res)=>res.json({paper:ready,protocol:774}))
-app.post('/join',express.urlencoded({extended:false,limit:'256b'}),(req,res)=>{
-  const fail=message=>res.status(403).send(gate.replace('<!--message-->',message))
-  if(req.headers.origin!==origin||typeof req.body?.code!=='string'||req.body.code.trim().toLowerCase()!==code)return fail('Check the class code and try again.')
-  if(!ready)return fail('The world is still starting. Try again shortly.')
+app.post('/join',(req,res)=>{
+  if(req.headers.origin!==origin)return res.sendStatus(403)
+  if(!ready)return res.sendStatus(503)
   const g=seat(req)||guests.find(g=>!g.token)||guests.find(g=>!g.socket&&Date.now()-g.last>=600000)
-  if(!g)return fail('All 20 seats are occupied or reserved.')
-  g.token=randomBytes(32).toString('hex')
+  if(!g)return res.sendStatus(409)
+  if(!g.token||seat(req)!==g)g.token=randomBytes(32).toString('hex')
   g.last=Date.now()
   res.cookie('tc_guest',g.token,{httpOnly:true,secure:!!space,sameSite:'strict',path:'/'})
-  res.redirect(303,'/')
+  res.status(204).end()
 })
 app.use((req,res,next)=>{
   const g=seat(req)
-  if(!g)return req.path==='/'?res.send(gate):res.sendStatus(401)
+  if(req.path==='/'&&(!g||!ready))return res.send(gate)
+  if(!g)return res.sendStatus(401)
   if(req.path==='/seat')return res.json({username:g.username})
   // The multiplayer build has no optional sound download.
   if(req.path==='/sounds.js')return res.type('js').send('// Silent classroom profile')

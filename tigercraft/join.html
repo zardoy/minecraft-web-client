@@ -4,9 +4,26 @@
 *{box-sizing:border-box}body{min-height:100svh;margin:0;display:grid;place-items:center;background:linear-gradient(160deg,#102c30,#091419);color:#f6f8ec;font:17px system-ui}
 main{width:min(90%,420px);padding:32px;border:1px solid #46605b;background:#122327;border-radius:18px}
 small{font:bold 13px monospace;letter-spacing:3px;color:#ffbe65}h1{font-size:46px;letter-spacing:-2px;margin:6px 0}p{color:#c0d7cf;line-height:1.5}
-input,button{display:block;width:100%;font:inherit;padding:14px;border-radius:8px;margin:10px 0;border:1px solid #567470}
-input{background:#0b191c;color:white;letter-spacing:2px}button{cursor:pointer;background:#ffbe65;color:#182428;font-weight:bold}button:hover{background:#ffd698}div{color:#ffcd96}
 </style>
-<main><small>BOT LAB / MULTIPLAYER</small><h1>TigerCraft</h1><p>Use the code from your teacher. You’ll get a guest name when you join.</p>
-<form action="/join" method="post"><label>Class code<input name="code" required maxlength="10" spellcheck="false" autocomplete="off" autofocus></label>
-<div role="alert"><!--message--></div><button>Join world →</button></form></main></html>
+<main><small>BOT LAB / MULTIPLAYER</small><h1>TigerCraft</h1>
+<p role="status" id="message">Joining the world…</p></main>
+<script>
+const message=document.getElementById('message')
+async function join(){
+  try {
+    const response=await fetch('/join',{method:'POST'})
+    if(response.ok){
+      if((await fetch('/seat')).ok)return location.replace('/')
+      message.textContent='Allow cookies for this site, then reload.'
+      return
+    }
+    if(response.status===403){
+      message.textContent='Open the forwarded game link in its own tab.'
+      return
+    }
+    message.textContent=response.status===409?'All seats are in use or reserved. Checking again shortly…':'Waiting for the world to start…'
+  }catch{message.textContent='Reconnecting…'}
+  setTimeout(join,4000+Math.random()*1500)
+}
+join()
+</script></html>
