@@ -18,10 +18,17 @@ if ! grep -qx 'eula=true' "$dir/eula.txt" 2>/dev/null; then
   [[ $answer == true ]] || exit 1
   echo eula=true > "$dir/eula.txt"
 fi
-echo "Bot Lab guest mode • Lab01 through Lab20 • no Microsoft login • local only"
+revision=$(git rev-parse HEAD)
+if [[ ! -s dist/index.html || ! -d node_modules/ws || $(cat dist/.lab-revision 2>/dev/null || true) != "$revision" || ${REBUILD_CLIENT:-0} == 1 ]]; then
+  echo "Preparing the classroom browser client. The first build may take several minutes."
+  bash tigercraft/check-client.sh
+  bash tigercraft/build-lab.sh
+  echo "$revision" >dist/.lab-revision
+fi
+echo "Bot Lab guest mode • Lab01 through Lab20 • no Microsoft login"
 echo "Lab data: $dir"
-echo "Private diagnostics on 8080. Never forward 25565. Type stop in Paper to save."
-TIGERCRAFT_BACKEND=1 node tigercraft/host.mjs &
+echo "Game on 8080. Wait for Paper Done before sharing the link and class code. Never forward 25565. Type stop in Paper to save."
+node tigercraft/game.mjs &
 host=$!
 trap 'kill "$host" 2>/dev/null || true' EXIT
 sleep 1

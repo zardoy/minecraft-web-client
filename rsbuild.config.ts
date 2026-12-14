@@ -247,7 +247,7 @@ const appConfig = defineConfig({
                     const dataVariantFile = './generated/data-variant.txt'
                     const variantChanged = (fs.existsSync(dataVariantFile) ? fs.readFileSync(dataVariantFile, 'utf8') : 'full') !== dataVariant
                     if (variantChanged || !fs.existsSync('./generated/minecraft-data-optimized.json') || !fs.existsSync('./generated/mc-assets-compressed.js') || require('./generated/minecraft-data-optimized.json').versionKey !== require('minecraft-data/package.json').version) {
-                        childProcess.execSync('tsx ./scripts/makeOptimizedMcData.mjs', { stdio: 'inherit' })
+                        childProcess.execSync('node --import tsx ./scripts/makeOptimizedMcData.mjs', { stdio: 'inherit' })
                         fs.writeFileSync(dataVariantFile, dataVariant)
                     }
                     // optional worldgen datapack layer served next to the app (regular builds and dev only: never inlined into single file builds). The filename is
@@ -287,9 +287,9 @@ const appConfig = defineConfig({
                             fs.writeFileSync(`${gamedataFile}.failed`, '')
                         }
                     }
-                    childProcess.execSync('tsx ./scripts/genShims.ts', { stdio: 'inherit' })
+                    childProcess.execSync('node --import tsx ./scripts/genShims.ts', { stdio: 'inherit' })
                     if (!fs.existsSync('./generated/latestBlockCollisionsShapes.json') || require('./generated/latestBlockCollisionsShapes.json').versionKey !== require('minecraft-data/package.json').version) {
-                        childProcess.execSync('tsx ./scripts/optimizeBlockCollisions.ts', { stdio: 'inherit' })
+                        childProcess.execSync('node --import tsx ./scripts/optimizeBlockCollisions.ts', { stdio: 'inherit' })
                     }
                     // childProcess.execSync(['tsx', './scripts/genLargeDataAliases.ts', ...(SINGLE_FILE_BUILD ? ['--compressed'] : [])].join(' '), { stdio: 'inherit' })
                     // the large data ships compressed (base64 deflate, inflated once at startup, the text is then freed): ~64 MB less memory for the whole session
@@ -353,7 +353,7 @@ const appConfig = defineConfig({
                     })
                     build.onAfterBuild(async () => {
                         if (fs.readdirSync('./assets/customTextures').length > 0) {
-                            childProcess.execSync('tsx ./scripts/patchAssets.ts', { stdio: 'inherit' })
+                            childProcess.execSync('node --import tsx ./scripts/patchAssets.ts', { stdio: 'inherit' })
                         }
 
                         if (SINGLE_FILE_BUILD) {

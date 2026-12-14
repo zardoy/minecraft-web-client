@@ -1,16 +1,24 @@
 # TigerCraft classroom lab • December 14, 2026
 
-[Create a Codespace on tigercraft](https://codespaces.new/SMalone16/mc-web-client2026?ref=tigercraft). Choose 4 cores and 16 GB. Rebuild the container if it predates the Java 21 feature. Keep 8080 private. Never forward 25565.
+[Create a Codespace on tigercraft](https://codespaces.new/SMalone16/mc-web-client2026?ref=tigercraft). Choose 4 cores and 16 GB. Rebuild the container if it predates the Java 21 feature. Start with 8080 private. Never forward 25565.
 
 ```bash
 bash startup.sh
 ```
 
-All plugins start off. Type a number and press Enter to toggle it. Repeat to switch it off. Press Enter on a blank line to launch your selection, including vanilla if empty. Use 0 to clear, U to toggle Undercity or Q to quit. You can also use `bash startup.sh --lab 14` for Economy. Review the Minecraft EULA on first use. Wait for Paper's Done message and the activity's own initialization. Open 8080 and run the checks again. In the Paper terminal type `plugins` to check enabled names, `tps` and `mspt` for server timing, then `stop` to save. Running `bash startup.sh --diagnostic` retains the browser-only diagnostic. Neither mode serves gameplay.
+All plugins start off. Type a number and press Enter to toggle it. Repeat to switch it off. Press Enter on a blank line to launch your selection, including vanilla if empty. Use 0 to clear, U to toggle Undercity or Q to quit. You can also use `bash startup.sh --lab 14` for Economy. Review the Minecraft EULA on first use. Wait for Paper's Done message and the activity's own initialization. Open 8080 and enter the class code printed in the terminal. The browser gets a guest seat and connects directly to the active world. In the Paper terminal type `plugins` to check enabled names, `tps` and `mspt` for server timing, then `stop` to save. Running `bash startup.sh --diagnostic` retains the browser-only diagnostic. If the page still shows network checks, stop the old process, update tigercraft and run the default command.
+
+## Browser playtest
+
+The first run installs locked dependencies and compiles the supplied client locally before starting Paper. Subsequent runs reuse the build at the same commit. Use `REBUILD_CLIENT=1 bash startup.sh` after local edits. This build uses four chunks of client render distance, omits optional sounds, and disables singleplayer. Do not run the upstream proxy.
+
+Use the terminal URL in a full Chrome tab. For approved student testing, share just the forwarded 8080 HTTPS link and the temporary class code with your group. A private Codespaces port requires GitHub access. If permitted, change only 8080 to Public for the session and return it to Private after testing. Anyone with the link and code can request a seat. The code changes on restart. Never enter a real name or password. Guest slots are per browser profile, one connected tab per profile. Refresh the same tab to reconnect. A disconnected seat is reserved for ten minutes. Use separate devices or isolated browser profiles for concurrent testing.
+
+The bundle is generated from this fork and its dependencies, including game-derived resources. Hosting capability does not establish redistribution rights or district approval. See [asset inventory](TIGERCRAFT-ASSETS.md). No compiled client is committed.
 
 ## Private guest testing
 
-Paper listens on loopback with offline profiles, a generated whitelist of Lab01–Lab20 and no guest operators. These names can be impersonated by anyone with direct access. Never forward 25565. The web page only serves diagnostics. Guest names are persistent within a world, so reusing a slot can expose previous inventory, scores or property. Use a fresh SESSION for a different group. The server writes game state and logs. Do not enter personal information. Old verified sessions remain separate.
+Paper listens on loopback with offline profiles, a generated whitelist of Lab01–Lab20 and no guest operators. These names can be impersonated by anyone with direct access. Never forward 25565. The web gateway restricts connections to the same origin, checks the guest cookie and matches the login name to the assigned slot. Guest names are persistent within a world, so reusing a slot can expose previous inventory, scores or property. Use a fresh SESSION for a different group. The server writes game state and logs. Do not enter personal information. Old verified sessions remain separate.
 
 ## Temporary worlds
 
@@ -55,6 +63,5 @@ Use `bash startup.sh --list-plugins` and `bash startup.sh --verify-plugins` to c
 ## Deployment gates
 
 1. In a second terminal run `bash startup.sh --status` while Paper runs. After `bash startup.sh --check-client`, run `bash startup.sh --bridge-smoke`. The latter opens a temporary loopback WebSocket listener with a random test cookie and fixed destination. It checks origin, admission and destination rejection plus concurrent protocol replies. It is intentionally disconnected from the public host. A server status request does not perform login or load chunks.
-2. Resolve [client asset permissions](TIGERCRAFT-ASSETS.md) and run the [private build and menu checks](TIGERCRAFT.md). Wire the approved client to short-lived, teacher-controlled guest sessions. Assign each browser a unique server-selected Lab01–Lab20 slot and bind reconnects to that slot. No student account, email, real name or Microsoft sign-in. Test duplicate and expired access before sharing.
-3. Verify a single Chromebook join, stop/restart and reconnect. Repeat with two players, then 20 sharing the school network. Compare vanilla, each solo activity and Undercity. Run cold and warm trials, record first-attempt success and disconnect stage. Target 20/20 joins, 20 TPS, p95 below 40 ms/tick and at least 30 FPS in water and at spawn. Measure chunk generation separately. Current distances of 5 view and 4 simulation are starting points. Check distant mobs and activity triggers before tuning.
-4. Publish only the approved same-origin HTTPS/WSS service after these tests. Do not distribute the diagnostic, preview or upstream proxy as a student game link.
+2. Verify first login, visible terrain, movement, reconnect and a restart on the forwarded URL. Check the browser console and Paper log separately. The local code gate is not a Microsoft sign-in or an identity check.
+3. Test two players, then 20 on the school network. Compare vanilla, solo activities and Undercity on cold and warm starts. Target 20/20 joins, 20 TPS, p95 below 40 ms/tick and at least 30 FPS in water and at spawn. Server view and simulation distances start at 5 and 4. Measure chunk generation separately.

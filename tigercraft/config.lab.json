@@ -1,0 +1,15 @@
+{
+  "defaultProxy": "",
+  "defaultProxies": [],
+  "promoteServers": [],
+  "p2pRelayServer": "",
+  "p2pRelayServerFallback": "",
+  "p2pTurnServers": [],
+  "mapsProvider": "",
+  "skinTexturesProxy": "",
+  "pauseLinks": [],
+  "showModsButton": false,
+  "allowAutoConnect": false,
+  "rightSideText": "TigerCraft • Bot Lab",
+  "watermark": "TigerCraft"
+}

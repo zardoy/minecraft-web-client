@@ -719,10 +719,9 @@ export async function connect (connectOptions: ConnectOptions) {
 
       bot.emit('inject_allowed')
       bot._client.emit('connect')
-    } else if (clientDataStream) {
-      // bot.emit('inject_allowed')
-      bot._client.emit('connect')
-    } else {
+    } else if (!clientDataStream) {
+      // For WebSocket streams the pinned protocol client emits connect on nextTick.
+      // A second connect sends another login_start and Paper rejects the session.
       const setupConnectHandlers = () => {
         bot._client.socket['handleStringMessage'] = function (message: string) {
           if (message.startsWith('proxy-message') || message.startsWith('proxy-command:')) { // for future
@@ -1116,6 +1115,21 @@ const maybeEnterGame = () => {
   }
 
   const reconnectOptions = sessionStorage.getItem('reconnectOptions') ? JSON.parse(sessionStorage.getItem('reconnectOptions')!) : undefined
+
+  if (process.env.TIGERCRAFT_MULTIPLAYER === 'true' && process.env.TIGERCRAFT_PREVIEW_ONLY !== 'true') {
+    return waitForConfigFsLoad(async () => {
+      try {
+        const r = await fetch('/seat', { cache: 'no-store' })
+        if (!r.ok) throw new Error()
+        const { username } = await r.json()
+        options.renderDistance = 4
+        await connect({ username, botVersion: '1.21.11', saveServerToHistory: false,
+          server: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play' })
+      } catch {
+        setLoadingScreenStatus('Could not join Bot Lab. Reload this page to reconnect.', true)
+      }
+    })
+  }
 
   if (reconnectOptions) {
     sessionStorage.removeItem('reconnectOptions')

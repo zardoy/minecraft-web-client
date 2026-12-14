@@ -20,7 +20,7 @@ bash tigercraft/check-client.sh
 # Multiplayer only: no vanilla worldgen jar, extracted singleplayer data or mutable extension.
 # Other extracted assets still need review. Do not deploy the generated bundle.
 export TIGERCRAFT_MULTIPLAYER=true TIGERCRAFT_PREVIEW_ONLY=true GENDATA_EXT_URL=off DISABLE_SERVICE_WORKER=true CONFIG_JSON_SOURCE=REMOTE
-export SINGLE_FILE_BUILD=false SLIM_BUILD=false
+unset SINGLE_FILE_BUILD SLIM_BUILD
 # Clean only ignored output, so a prior general-purpose build cannot leak stale artifacts.
 rm -rf -- dist
 export LOCAL_CONFIG_FILE="$PWD/tigercraft/config.review.json"

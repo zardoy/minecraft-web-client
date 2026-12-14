@@ -53,3 +53,27 @@ test('guest list contains twenty distinct anonymous slots',()=>{
   assert.equal(seats()[0].name,'Lab01')
   assert.equal(seats().at(-1).name,'Lab20')
 })
+
+import {loginGuard} from './login.mjs'
+import {once} from 'node:events'
+test('only forward a complete protocol 774 login for the assigned seat',async()=>{
+  const header=Buffer.from(handshake.subarray(0,-2))
+  header[header.length-1]=2
+  const body=Buffer.concat([Buffer.from([23,0,5]),Buffer.from('Lab01'),Buffer.alloc(16)])
+  const guard=loginGuard('Lab01')
+  const output=[]
+  guard.on('data',chunk=>output.push(chunk))
+  guard.write(header)
+  guard.write(body.subarray(0,5))
+  assert.equal(output.length,0)
+  guard.end(body.subarray(5))
+  await once(guard,'end')
+  assert.deepEqual(Buffer.concat(output),Buffer.concat([header,body]))
+  for(const invalid of [Buffer.concat([header,body]),handshake]){
+    const wrong=loginGuard('Lab02')
+    const failed=once(wrong,'error')
+    wrong.end(invalid)
+    await failed
+    assert.equal(wrong.readableLength,0)
+  }
+})
