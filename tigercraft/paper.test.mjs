@@ -1,0 +1,35 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import {catalog,select,provision} from './paper.mjs'
+import {handshake,parseStatus} from './status.mjs'
+
+test('catalog pins all legacy activities and authenticated download inputs',()=>{
+  assert.equal(Object.keys(catalog).length,15)
+  for(const p of Object.values(catalog)){
+    assert.match(p.repo,/^SMalone16\/[a-zA-Z0-9.-]+$/)
+    assert.match(p.commit,/^[a-f0-9]{40}$/)
+    assert.match(p.sha256,/^[a-f0-9]{64}$/)
+    assert.match(p.path,/^dist\/[a-zA-Z0-9.-]+\.jar$/)
+    assert.ok(['1.21','1.21.11'].includes(p.api))
+  }
+  assert.equal(catalog.economy.version,'0.3.0')
+  assert.equal(catalog.eaglervators.version,'1.0.1')
+})
+test('stable world keys and incompatible activities',()=>{
+  assert.deepEqual(select('undercity'),select('zombies,city,luckychests,eaglervators'))
+  assert.deepEqual(select('vanilla'),[])
+  for(const value of ['','__proto__','city,city','airplane,triplejump','economy,city','underwaterworld,trees','proceduralmaze,mathworld','../world'])
+    assert.throws(()=>select(value))
+  assert.throws(()=>provision([], '../escape'))
+})
+test('parse fragmented Paper status and omit player identities',()=>{
+  assert.equal(handshake[0],handshake.length-3)
+  function packet(protocol){
+    const json=Buffer.from(JSON.stringify({version:{protocol},players:{max:20,sample:['private']}}))
+    return Buffer.concat([Buffer.from([json.length+2,0,json.length]),json])
+  }
+  const buf=packet(774)
+  for(let i=0;i<buf.length;i++)assert.equal(parseStatus(buf.subarray(0,i)),undefined)
+  assert.deepEqual(parseStatus(buf),{protocol:774,capacity:20})
+  assert.throws(()=>parseStatus(packet(773)))
+})

@@ -1,5 +1,7 @@
 # Minecraft Web Client
 
+> **Teacher lab** — Run `bash startup.sh --lab` on this branch for Paper and the plugin selector. [Setup, tested plugins and remaining deployment checks](docs/CLASSROOM.md).
+
 > **TigerCraft development branch:** Start the safe hosting diagnostic with `bash startup.sh`. See [TigerCraft implementation contract](docs/TIGERCRAFT.md) for the migration gates. This is not yet a playable classroom server; do not expose the upstream unrestricted proxy.
 
 ![banner](./docs-assets/banner.jpg)

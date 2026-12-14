@@ -12,6 +12,9 @@ async function check(){
     const status=await r.json()
     if(attempt!==run)return
     if(!r.ok||status.host!=='ready'||status.gameReady!==false)throw Error('Unexpected health response')
+    document.getElementById('paper').textContent=status.paper==='responding'
+      ? 'Paper answered on protocol 774 with 20 slots. Check the console for plugin readiness.'
+      : status.paper ? 'Waiting for Paper. Retry after the console says Done.' : 'Diagnostic mode. Start --lab to check Paper.'
     httpStatus.textContent='HTTP: PASS — host reachable.'
   }catch(e){if(attempt===run)httpStatus.textContent='HTTP: FAIL — '+e.message}
   if(attempt!==run)return

@@ -8,11 +8,22 @@
     "8080": {
       "label": "TigerCraft browser host (diagnostic)",
       "onAutoForward": "notify"
+    },
+    "25565": {
+      "onAutoForward": "ignore"
     }
   },
   "hostRequirements": {
     "cpus": 4,
     "memory": "16gb",
     "storage": "32gb"
+  },
+  "features": {
+    "ghcr.io/devcontainers/features/java:1": {
+      "version": "21"
+    }
+  },
+  "otherPortsAttributes": {
+    "onAutoForward": "ignore"
   }
 }

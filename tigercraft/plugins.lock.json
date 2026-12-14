@@ -1,0 +1,152 @@
+{
+  "luckychests": {
+    "title": "Lucky Chests",
+    "repo": "SMalone16/LuckyChests1.21",
+    "commit": "8102d62a3e8dfd3a441865530617ef093e1fb3ce",
+    "path": "dist/LuckyChests-1.0.0.jar",
+    "name": "LuckyChests",
+    "version": "1.0.0",
+    "api": "1.21.11",
+    "sha256": "af5a80715d3e17265f2908b3729656cbd5953bc3f937b0237c47b59d77589b2c"
+  },
+  "soccer": {
+    "title": "Eagler Soccer",
+    "repo": "SMalone16/EaglerSoccer",
+    "commit": "20acc5e99d3e8b56c6d5fc1e21836e7b53b1135c",
+    "path": "dist/EaglerSoccer.jar",
+    "name": "EaglerSoccer",
+    "version": "1.6.0",
+    "api": "1.21.11",
+    "sha256": "f31c4e7dc8aae49f786a6e823d7251302e4bb3ba45830707cc1e4ab33138f7fe"
+  },
+  "zombies": {
+    "title": "Eagler Zombies Fall 2026",
+    "repo": "SMalone16/EaglerZombiesFall26",
+    "commit": "39f35b0b995bd4a5ecea0d6e0ea0aa6d416228c6",
+    "path": "dist/EaglerZombiesFall26-1.0.0.jar",
+    "name": "EaglerZombiesFall26",
+    "version": "1.0.0",
+    "api": "1.21.11",
+    "sha256": "397c64788fe0a5e9e8c3ed75f4a8fe0fa014f9959cae016f93861f5e656666b1"
+  },
+  "eaglervators": {
+    "title": "Eaglervators",
+    "repo": "SMalone16/Eaglervators-Fall-26",
+    "commit": "9635a8653451dd4135b16dea27dd2b8d375de8de",
+    "path": "dist/Eaglervators-1.0.0.jar",
+    "name": "Eaglervators",
+    "version": "1.0.1",
+    "api": "1.21.11",
+    "sha256": "9e5345f62a157cf8bf31acc0d4030f5a53407f4fa9af501071664d7ce9d679af"
+  },
+  "locust": {
+    "title": "Eagler Locust Fall 2026",
+    "repo": "SMalone16/EaglerLocustFall26",
+    "commit": "1f871f13196b1369ddbc36a1b4a43a5d974f4d36",
+    "path": "dist/EaglerLocustFall26-1.0.0.jar",
+    "name": "EaglerLocustFall26",
+    "version": "1.0.0",
+    "api": "1.21.11",
+    "sha256": "a50f989ac48177ff95812a6e0c71b9ea1b74435607dfb5f472412b00f5af9a7f"
+  },
+  "triplejump": {
+    "title": "Triple Jump",
+    "repo": "SMalone16/TripleJump",
+    "commit": "67e59b6e2c453343affdaf1b9126be35e6be6993",
+    "path": "dist/TripleJump-1.0.0.jar",
+    "name": "TripleJump",
+    "version": "1.0.0",
+    "api": "1.21",
+    "sha256": "125c19eed1017fbc276bec5f5e84825f8f3f57377e8e9905da5a6a09f14546fc"
+  },
+  "airplane": {
+    "title": "Eagler Airplane - Evan + Liam",
+    "repo": "SMalone16/EaglerAirplaneMod",
+    "commit": "58d32d86da08b9e08e11d0cd593112ffbad140d7",
+    "path": "dist/EaglerAirplaneMod-1.1.0.jar",
+    "name": "EaglerAirplaneMod",
+    "version": "1.1.0",
+    "api": "1.21.11",
+    "sha256": "dbcb2442ccf4490ed3e30b98e69c3385d48a74b010f93c4aae1daa1e13cd6aa1"
+  },
+  "space": {
+    "title": "Huxley's Space",
+    "repo": "SMalone16/EaglerSpace",
+    "commit": "fdccbf1e1c64ff9fafc9a4d5e3ed225a046a119b",
+    "path": "dist/EaglerSpace-1.0.0.jar",
+    "name": "EaglerSpace",
+    "version": "1.0.0",
+    "api": "1.21.11",
+    "sha256": "1b6c90fc46668d6792e1cab1e501f936e8200ad9f908b11c92fa2acbe292da3a"
+  },
+  "trees": {
+    "title": "Eagler Trees",
+    "repo": "SMalone16/EaglerTrees",
+    "commit": "c50c29093d9d858c86c449d9002ad8df37367228",
+    "path": "dist/EaglerTrees-1.0.0.jar",
+    "name": "EaglerTrees",
+    "version": "1.0.0",
+    "api": "1.21.11",
+    "sha256": "c763cc8f412846112c2e301490a9c7d7efe91c431ae737830025f8c251c81329"
+  },
+  "city": {
+    "title": "Eagler City",
+    "repo": "SMalone16/EaglerCity",
+    "commit": "2731417d9aec86117b505dc92e9c5b548c614da5",
+    "path": "dist/EaglerCity-1.1.0.jar",
+    "name": "EaglerCity",
+    "version": "1.1.0",
+    "api": "1.21",
+    "sha256": "2f94fcf763b498df0e8e7e46565b7e760fde879d13c7e47ba19cb1aece61f3cf"
+  },
+  "themepark": {
+    "title": "Theme Park",
+    "repo": "SMalone16/ThemePark",
+    "commit": "d9c23ba767fdb87b527cfe32d9e4c54519bad3d8",
+    "path": "dist/ThemePark-1.0.0.jar",
+    "name": "ThemePark",
+    "version": "1.0.0",
+    "api": "1.21",
+    "sha256": "3e51a760ee0fd19859650a2838bd8f92f7f48fff0241e19e433aebacfcceb507"
+  },
+  "mathworld": {
+    "title": "MathWorld - Beacon Challenges",
+    "repo": "SMalone16/MathWorldMod",
+    "commit": "76a55f0e7741c5f7114736574d1ed320090680ef",
+    "path": "dist/MathWorld-0.1.0.jar",
+    "name": "MathWorld",
+    "version": "0.1.0",
+    "api": "1.21",
+    "sha256": "730fec663b1af044227024b96519df9b52d7b44877fa8024782145445ed19244"
+  },
+  "proceduralmaze": {
+    "title": "Procedural Maze - The Glade",
+    "repo": "SMalone16/ProceduralMaze",
+    "commit": "a51ae4d0d7e3a3b5729051c53fa785bcd380f4f9",
+    "path": "dist/ProceduralMaze-3.0.0.jar",
+    "name": "ProceduralMaze",
+    "version": "3.0.0",
+    "api": "1.21",
+    "sha256": "6871ddebba808502c4698da69d61a4bc021867b0f19a183a15026b6ed3b79b60"
+  },
+  "economy": {
+    "title": "Minecraft Economy - Settlement",
+    "repo": "SMalone16/MinecraftEconomy",
+    "commit": "6fa5ebc1a9975da0beb929b9a5018d7a8e39fa43",
+    "path": "dist/MinecraftEconomy.jar",
+    "name": "MinecraftEconomy",
+    "version": "0.3.0",
+    "api": "1.21",
+    "sha256": "d304100524a47693dad639e133c6e5a082718e969d226b1f216b4c869f8f36c3"
+  },
+  "underwaterworld": {
+    "title": "EagleSpongeBob - UnderwaterWorld",
+    "repo": "SMalone16/UnderwaterWorld",
+    "commit": "bf7ad10ec163eca8070c8feb759153d5dc6f0593",
+    "path": "dist/UnderwaterWorld.jar",
+    "name": "UnderwaterWorld",
+    "version": "1.0.0",
+    "api": "1.21",
+    "sha256": "5699883c7ffa2a47a66845d2c53062943b31abfe6e9bb3b9c1445fe1da018f39"
+  }
+}

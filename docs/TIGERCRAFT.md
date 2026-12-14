@@ -1,5 +1,7 @@
 # TigerCraft 2.0 implementation contract
 
+> December 14 update • [Paper lab and plugin results](CLASSROOM.md). The private browser build and licensed player login are still pending.
+
 Primary host repository: this fork, branch `tigercraft`. Upstream-tracking `next` stays untouched. Preserve production [TigerCraft](https://github.com/SMalone16/Eaglercraft-1.21.11-Server) and its ExperimentalUpgrade native backend as reference, not a second required Codespace. Gaius is archived as a research path (not a runtime dependency).
 
 ## Scope and milestones

@@ -1,4 +1,5 @@
 // Milestone 1: a deliberately non-game HTTP/WSS diagnostic. No network relay.
+import {ping} from './status.mjs'
 import http from 'node:http'
 import crypto from 'node:crypto'
 import { readFileSync } from 'node:fs'
@@ -12,6 +13,15 @@ if (codespace) allowedOrigins.add('https://'+codespace+'-'+port+'.'+domain)
 const page = readFileSync(new URL('./index.html', import.meta.url))
 const js = readFileSync(new URL('./probe.js', import.meta.url))
 const status = { milestone:1, host:'ready', minecraftVersion:'1.21.11', protocol:774, gameReady:false, authenticationReady:false, relayReady:false, note:'HTTP/WebSocket transport diagnostic only; no game or TCP proxy is exposed.' }
+if(process.env.TIGERCRAFT_BACKEND==='1'){
+  status.paper='starting'
+  const check=async()=>{
+    try { await ping(); status.paper='responding' }
+    catch { status.paper='waiting' }
+    setTimeout(check,5000).unref()
+  }
+  check()
+}
 const headers = {
   'Cache-Control':'no-store',
   'Cross-Origin-Opener-Policy':'same-origin',
