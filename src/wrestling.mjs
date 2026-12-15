@@ -3,8 +3,36 @@ import { Buffer } from 'buffer'
 const channel = 'club:wrestle'
 const codes = ['KeyY', 'KeyU', 'KeyI', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'KeyN', 'KeyM', 'Comma']
 
+// Two slightly detuned tones with a brief pitch rise produce a referee whistle.
+export function whistle (audio) {
+  const now = audio.currentTime
+  const gain = audio.createGain()
+  gain.connect(audio.destination)
+  gain.gain.setValueAtTime(0, now)
+  gain.gain.linearRampToValueAtTime(.08, now + .018)
+  gain.gain.setValueAtTime(.08, now + .29)
+  gain.gain.linearRampToValueAtTime(0, now + .36)
+  for (const frequency of [2630, 2654]) {
+    const tone = audio.createOscillator()
+    tone.frequency.setValueAtTime(frequency * .88, now)
+    tone.frequency.linearRampToValueAtTime(frequency, now + .045)
+    tone.connect(gain)
+    tone.start(now)
+    tone.stop(now + .37)
+  }
+}
+
+/** @param {ReturnType<import('./wrestlingPoses.mjs').poseController> | undefined} [controller] */
 export function attachWrestling (client, playing, controller = undefined) {
   let panel, label, dial, timer, mask = 0, last = 0
+  let audio
+  const enableSound = () => {
+    if (!playing() || !window.AudioContext) return
+    try {
+      audio ??= new window.AudioContext()
+      if (audio.state === 'suspended') audio.resume().catch(() => {})
+    } catch { /* Keep the visual countdown on devices without audio. */ }
+  }
   const send = () => {
     if (client.state === 'play') client.write('custom_payload', { channel, data: Buffer.from([mask >> 8, mask & 255]) })
   }
@@ -29,6 +57,10 @@ export function attachWrestling (client, playing, controller = undefined) {
     }
   }
   const detach = () => {
+    window.removeEventListener('mousedown', enableSound, true)
+    window.removeEventListener('keydown', enableSound, true)
+    audio?.close().catch(() => {})
+    audio = undefined
     controller?.clear()
     clearInterval(timer)
     mask = 0
@@ -47,6 +79,9 @@ export function attachWrestling (client, playing, controller = undefined) {
     if (packet.channel !== channel || packet.data.length > 4096) return
     last = Date.now()
     if (!panel) {
+      window.addEventListener('mousedown', enableSound, true)
+      window.addEventListener('keydown', enableSound, true)
+      enableSound()
       panel = document.createElement('div')
       panel.style.cssText = 'position:fixed;left:14px;top:12%;z-index:30;pointer-events:none;white-space:pre-wrap;max-width:46vw;padding:10px 14px;border-left:3px solid #44eecb;background:#07121dda;color:#fff;font:600 clamp(11px,1vw,16px)/1.55 monospace;border-radius:3px'
       label = document.createElement('div')
@@ -66,7 +101,7 @@ export function attachWrestling (client, playing, controller = undefined) {
         else if (mask) send()
       }, 150)
     }
-    const [message, metrics, snapshot] = Buffer.from(packet.data).toString('utf8').split('\t')
+    const [message, metrics, snapshot, signal] = Buffer.from(packet.data).toString('utf8').split('\t')
     if (controller) {
       let rows
       try { rows = JSON.parse(snapshot || '[]') } catch { rows = [] }
@@ -77,6 +112,7 @@ export function attachWrestling (client, playing, controller = undefined) {
       }
       controller.update(rows)
     }
+    if (signal === 'whistle' && audio?.state === 'running') whistle(audio)
     label.textContent = message
     dial.hidden = !metrics
     if (!metrics) return

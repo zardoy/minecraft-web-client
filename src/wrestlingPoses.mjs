@@ -3,6 +3,7 @@
 const rad = Math.PI / 180
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 const delta = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
+/** @type {ReturnType<typeof targetPose>} */
 export let wrestlingView = null
 
 export function targetPose ([id, name, heading, tilt, hand, phase, sign]) {

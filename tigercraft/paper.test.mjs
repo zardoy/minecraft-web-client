@@ -200,3 +200,29 @@ test('local camera locks to the pair, leaves spectators free and releases after 
   assert.equal(reactive.eyeHeight,1.62)
   assert.equal(bot.entity.pitch,0)
 })
+
+test('only the whistle signal plays a short two-tone cue',t=>{
+  const client=Object.assign(new EventEmitter(),{state:'play'})
+  const stops=[]
+  const param={setValueAtTime(){},linearRampToValueAtTime(){}}
+  globalThis.window=Object.assign(new EventTarget(),{
+    AudioContext:class {
+      state='running'
+      currentTime=1
+      createGain(){return {connect(){},gain:param}}
+      createOscillator(){return {frequency:param,connect(){},start(){},stop(time){stops.push(time)}}}
+      async close(){}
+    }
+  })
+  globalThis.document=Object.assign(new EventTarget(),{
+    createElement:()=>({style:{},append(){},remove(){}}),body:{append(){}}
+  })
+  t.after(()=>{client.emit('end');delete globalThis.window;delete globalThis.document})
+  attachWrestling(client,()=>true)
+  const hud=s=>client.emit('custom_payload',{channel:'club:wrestle',data:Buffer.from(s)})
+  hud('Wrestling Match Beginning in 1\t\t[]')
+  assert.deepEqual(stops,[])
+  hud('GO!\t\t[]\twhistle')
+  hud('Neutral\t\t[]')
+  assert.deepEqual(stops,[1.37,1.37])
+})
