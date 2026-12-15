@@ -148,5 +148,15 @@
     "version": "1.0.0",
     "api": "1.21",
     "sha256": "5699883c7ffa2a47a66845d2c53062943b31abfe6e9bb3b9c1445fe1da018f39"
+  },
+  "backrooms": {
+    "title": "The Room in the Back",
+    "repo": "SMalone16/TheRoomInTheBack",
+    "commit": "2c8be9df46cbfc01bb8b8fd0452213c3446976f4",
+    "path": "dist/TheRoomInTheBack.jar",
+    "name": "TheRoomInTheBack",
+    "version": "1.0.0",
+    "api": "1.21",
+    "sha256": "995497709292807cd50ae5b817807fae53ca97a299bea27ece5445ec36ba4dc6"
   }
 }
