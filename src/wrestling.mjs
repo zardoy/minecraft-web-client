@@ -87,9 +87,9 @@ export function attachWrestling (client, playing, controller = undefined) {
       panel.style.cssText = 'position:fixed;left:14px;top:12%;z-index:30;pointer-events:none;white-space:pre-wrap;max-width:46vw;padding:10px 14px;border-left:3px solid #44eecb;background:#07121dda;color:#fff;font:600 clamp(11px,1vw,16px)/1.55 monospace;border-radius:3px'
       label = document.createElement('div')
       dial = document.createElement('canvas')
-      dial.width = 480
-      dial.height = 524
-      dial.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(54px,8vh);width:min(216px,26vh,52vw);height:auto;pointer-events:none;z-index:31'
+      dial.width = 600
+      dial.height = 544
+      dial.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(54px,8vh);width:min(300px,34vh,62vw);height:auto;pointer-events:none;z-index:31'
       dial.hidden = true
       panel.append(label)
       document.body.append(panel, dial)
@@ -106,7 +106,7 @@ export function attachWrestling (client, playing, controller = undefined) {
     }
     const [message, metrics, snapshot, signal] = Buffer.from(packet.data).toString('utf8').split('\t')
     const data = metrics?.split(' ').map(Number) ?? []
-    const valid = data.length === 12 && data.every(Number.isSafeInteger)
+    const valid = (data.length === 12 || data.length === 19) && data.every(Number.isSafeInteger)
     const rival = valid ? data[10] : -1
     let yaw
     if (controller) {
@@ -132,78 +132,131 @@ export function project (right, forward, yaw) {
     -right * Math.sin(yaw) - forward * Math.cos(yaw)]
 }
 
+// Orthographic projection at the sideline camera pitch. The equator is
+// the support plane. Height is relative to a mid-level stance, in blocks.
+export function spherePoint (right, forward, height, yaw) {
+  const [x, depth] = project(right, forward, yaw)
+  const scale = 82 / Math.max(1, Math.hypot(x, depth) / 1.07)
+  const floor = depth * scale * Math.sin(.54)
+  const lift = Math.max(-.76, Math.min(.92, (height - .64) * 1.75))
+  return { x: x * scale, floor, y: floor - lift * 82 * Math.cos(.54), depth }
+}
+
+export function pressureHint (role, roll, gas) {
+  if (Math.abs(roll) >= 55) return role === 1 ? 'W + J   COVER' : 'S + M   BRIDGE'
+  if (role === 2) return 'M   POST     U   PEEL'
+  if (gas < 20) return 'RELEASE TO RECOVER'
+  if (role === 1) return 'W + Y / I   TURN'
+  return 'W   DRIVE     S   BACK'
+}
+
 export function drawPressure (ctx, data, yaw) {
   if (!ctx) return
-  const [gas, count, , broken] = data.slice(8)
-  const mint = '#51ffe1', amber = '#ffbe57', red = '#ff655c'
-  ctx.setTransform(2, 0, 0, 2, 240, 240)
-  ctx.clearRect(-120, -120, 240, 262)
-  const circle = (x, y, r, fill, stroke, width) => {
+  const [gas, count, , broken, ownH = 64, rivalH = 4, right = 0, forward = 0,
+    spin = 0, role = 0, roll = 0] = data.slice(8)
+  const mint = '#51ffe1', amber = '#ffbe57', red = '#ff7469'
+  const tau = Math.PI * 2
+  ctx.setTransform(2, 0, 0, 2, 300, 224)
+  ctx.clearRect(-150, -112, 300, 272)
+  ctx.save()
+  ctx.lineCap = 'round'
+  function oval (x, y, a, b, fill, stroke, width = 1, start = 0, end = tau) {
     ctx.beginPath()
-    ctx.arc(x, y, r, 0, Math.PI * 2)
-    ctx.fillStyle = fill
-    ctx.fill()
+    ctx.ellipse(x, y, a, b, 0, start, end)
+    if (fill) { ctx.fillStyle = fill; ctx.fill() }
     ctx.strokeStyle = stroke
     ctx.lineWidth = width
     ctx.stroke()
   }
-  const risk = Math.hypot(data[0], data[1]) >= 800 || broken === 1
-  circle(0, 0, 72, '#061522b8', risk ? red : broken === 2 ? amber : '#d8edffbb', broken ? 4 : 2)
-  circle(0, 0, 36, 'transparent', '#ffffff30', 1)
-  ctx.fillStyle = '#ffffff35'
-  ctx.fillRect(-72, 0, 144, 1)
-  ctx.fillRect(0, -72, 1, 144)
-  if (count) {
+  function line (x, y, u, v, color, width) {
     ctx.beginPath()
-    ctx.arc(0, 0, 78, -Math.PI / 2, -Math.PI / 2 + count * Math.PI / 20)
-    ctx.strokeStyle = red
-    ctx.lineWidth = 4
+    ctx.moveTo(x, y)
+    ctx.lineTo(u, v)
+    ctx.strokeStyle = color
+    ctx.lineWidth = width
     ctx.stroke()
   }
-  function marker (i, scale, color, angle) {
-    const [dx, dy] = project(data[i] / scale, data[i+1] / scale, angle)
-    const [fx, fy] = project(data[i+2] / scale, data[i+3] / scale, angle)
-    const size = 72 / Math.max(1, Math.hypot(dx, dy) / 1.09)
+  function arrow (x, y, angle, length, color) {
     ctx.save()
-    ctx.translate(dx * size, dy * size)
-    if (i) ctx.setLineDash([4, 3])
-    circle(0, 0, i ? 15 : 9, color + '40', color, 2)
-    ctx.setLineDash([])
-    const power = Math.hypot(fx, fy)
-    if (power > .02) {
-      ctx.rotate(Math.atan2(fy, fx))
-      const length = Math.min(39, 9 + 19 * power)
-      ctx.beginPath()
-      ctx.moveTo(0, 0)
-      ctx.lineTo(length, 0)
-      ctx.moveTo(length - 6, -5)
-      ctx.lineTo(length, 0)
-      ctx.lineTo(length - 6, 5)
-      ctx.strokeStyle = '#07121d'
-      ctx.lineWidth = 5
-      ctx.stroke()
-      ctx.lineWidth = 3
-      ctx.strokeStyle = color
-      ctx.stroke()
+    ctx.translate(x, y)
+    ctx.rotate(angle)
+    for (const w of [5, 2.5]) {
+      const ink = w === 5 ? '#051423' : color
+      line(0, 0, length, 0, ink, w)
+      for (const side of [-1, 1]) line(length - 6, 4 * side, length, 0, ink, w)
     }
     ctx.restore()
   }
-  marker(4, 6, amber, yaw + Math.PI)
-  marker(0, 1000, mint, yaw)
-  ctx.fillStyle = '#061522eb'
-  ctx.translate(0, 10)
-  ctx.fillRect(-102, 84, 204, 44)
-  ctx.font = 'bold 13px sans-serif'
-  ctx.fillStyle = mint
-  ctx.fillText('YOU', -92, 101)
-  ctx.fillStyle = amber
-  ctx.fillText('RIVAL', -53, 101)
-  ctx.fillStyle = '#fff'
-  ctx.textAlign = 'right'
-  ctx.fillText('STAMINA ' + gas + '%', 94, 101)
-  ctx.textAlign = 'left'
+  function label (str, x, y, color, size = 14) {
+    ctx.font = 'bold ' + size + 'px sans-serif'
+    ctx.textAlign = 'center'
+    ctx.fillStyle = color
+    ctx.fillText(str, x, y)
+  }
+  const risk = Math.hypot(data[0], data[1]) >= 800 || broken === 1
+  const rim = risk ? red : broken === 2 ? amber : '#c3e4f4'
+  const glass = ctx.createRadialGradient(-31, -44, 3, 0, 0, 83)
+  glass.addColorStop(0, '#41617ae6')
+  glass.addColorStop(.64, '#142e45e6')
+  glass.addColorStop(1, '#06121ff5')
+  oval(0, 0, 82, 82, glass, rim, risk ? 3 : 1.5)
+  oval(0, 0, 34, 82, null, '#bddff533')
+  for (const y of [-44, 44]) oval(0, y, 64, 33, null, '#bddff535')
+  line(0, -80, 0, 80, '#c4e4ff40', 1)
+  const equator = 82 * Math.sin(.54)
+  oval(0, 0, 82, equator, '#64bcff12', '#ffffff22')
+  ctx.setLineDash([4, 4])
+  oval(0, 0, 82, equator, null, rim, 1.5, Math.PI, tau)
+  ctx.setLineDash([])
+  oval(0, 0, 82, equator, null, rim, 2, 0, Math.PI)
+  label('HIGH', 0, -63, '#d8edf7', 11)
+  label('LOW', 0, 72, '#d8edf7', 11)
+  if (count) oval(0, 0, 88, 88, null, red, 5, -Math.PI/2, -Math.PI/2 + count*tau/40)
+  const balls = [
+    { ...spherePoint(data[0]/1000, data[1]/1000, ownH/100, yaw), color: mint, i: 0, k: 1000 },
+    { ...spherePoint(data[4]/6, data[5]/6, rivalH/6, yaw + Math.PI), color: amber, i: 4, k: 6 }
+  ].sort((a, b) => a.depth - b.depth)
+  for (const {x, y, floor, color, i} of balls) {
+    if (i) ctx.setLineDash([3, 3])
+    line(x, floor, x, y, color, 1.75)
+    oval(x, floor, i ? 9 : 6, i ? 4 : 3, color + '50', color)
+    ctx.setLineDash([])
+  }
+  for (const {x, y, depth, color, i, k} of balls) {
+    const r = (i ? 15 : 10) + Math.min(2, Math.max(-2, depth * 2))
+    const surface = ctx.createRadialGradient(x-r*.35, y-r*.4, 0, x, y, r)
+    surface.addColorStop(0, '#ffffffec')
+    surface.addColorStop(.35, color + 'aa')
+    surface.addColorStop(1, color + '32')
+    if (i) ctx.setLineDash([4, 3])
+    oval(x, y, r, r, surface, color, 1.8)
+    ctx.setLineDash([])
+    const [fx, fy] = project(data[i+2]/k, data[i+3]/k, yaw + (i ? Math.PI : 0))
+    const force = Math.hypot(fx, fy)
+    if (force > .03) arrow(x, y, Math.atan2(fy * Math.sin(.54), fx), Math.min(34, 10+15*force), color)
+  }
+  if (Math.abs(spin) >= 2) {
+    const dir = Math.sign(spin)
+    const arc = .32 + Math.min(.75, Math.abs(spin)/65)
+    ctx.save()
+    ctx.scale(dir, 1)
+    oval(0, 0, 94, 94, null, amber, 3, -Math.PI/2-arc, -Math.PI/2+arc)
+    arrow(94*Math.sin(arc), -94*Math.cos(arc), arc, 7, amber)
+    ctx.restore()
+  }
+  ctx.fillStyle = '#061522ef'
+  ctx.fillRect(-144, 91, 288, 66)
+  label('YOU', -116, 108, mint)
+  label('RIVAL', -60, 108, amber)
+  label('STAMINA ' + gas + '%', 71, 108, '#fff')
   ctx.fillStyle = '#334552'
-  ctx.fillRect(-92, 109, 184, 9)
+  ctx.fillRect(-132, 115, 264, 6)
   ctx.fillStyle = gas < 25 ? red : mint
-  ctx.fillRect(-92, 109, 184 * gas / 100, 9)
+  ctx.fillRect(-132, 115, 264 * gas / 100, 6)
+  const [dx, dy] = project(right, forward, yaw)
+  const speed = Math.hypot(dx, dy) / 5
+  if (speed > 0) arrow(-121, 139, Math.atan2(dy, dx), 9 + 2*speed, '#fff')
+  label(speed.toFixed(1) + ' b/s', -73, 144, '#fff', 13)
+  label(pressureHint(role, roll, gas), 54, 144, '#fff', 13)
+  ctx.restore()
 }

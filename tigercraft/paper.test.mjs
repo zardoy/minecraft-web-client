@@ -281,3 +281,49 @@ test('opposing drives point opposite ways in fixed mat coordinates', () => {
   assert.equal(project(0,1,Math.PI / 2)[0], -1)
   assert.equal(project(1,0,0)[0], 1)
 })
+
+import { drawPressure, spherePoint, pressureHint } from '../src/wrestling.mjs'
+import { createHash } from 'node:crypto'
+
+test('height and depth are distinct and the two sides agree on mat direction', () => {
+  const low = spherePoint(.25,.4,.33,0)
+  const high = spherePoint(.25,.4,.91,0)
+  assert.equal(low.floor,high.floor)
+  assert.ok(low.y > low.floor && high.y < high.floor)
+  assert.ok(spherePoint(.25,-.4,.33,0).floor > low.floor)
+  const mirrored = spherePoint(-.25,-.4,.33,Math.PI)
+  assert.ok(Math.abs(low.x-mirrored.x) < 1e-8 && Math.abs(low.y-mirrored.y) < 1e-8)
+  assert.match(pressureHint(2,42,70), /POST/)
+  assert.match(pressureHint(2,-65,15), /BRIDGE/)
+  assert.match(pressureHint(1,65,50), /COVER/)
+})
+
+test('pressure HUD renders finite paths for 1.4 and 1.5 packets', () => {
+  const labels = []
+  const gradient = { addColorStop () {} }
+  const ctx = new Proxy({}, { get (_, key) {
+    if (key === 'createRadialGradient') return () => gradient
+    if (key === 'fillText') return text => labels.push(text)
+    return (...args) => assert.ok(args.every(n => typeof n !== 'number' || Number.isFinite(n)))
+  } })
+  const packet = [200,-350,300,900,2,-3,2,6,82,12,42,0]
+  drawPressure(ctx,packet,0)
+  drawPressure(ctx,[...packet,35,5,3,4,-20,2,67],Math.PI)
+  assert.ok(labels.includes('1.0 b/s'))
+  assert.ok(labels.some(l => l.includes('BRIDGE')))
+})
+
+test('wrestling pins a complete source manifest for the launcher', () => {
+  const {sources, sha256} = catalog.wrestling
+  assert.equal(createHash('sha256').update(JSON.stringify(sources)).digest('hex'), sha256)
+  for (const name of ['Bout','Check','Wrestling','Mat']) assert.match(sources['src/club/'+name+'.java'], /^[a-f0-9]{64}$/)
+  assert.match(sources['plugin.yml'], /^[a-f0-9]{64}$/)
+})
+
+test('a posted wrestler visibly rotates before back exposure', () => {
+  const base = angle => targetPose([3,'BASE',90,angle,0,0,1])
+  assert.equal(base(0).twist, 0)
+  assert.ok(base(30).lean > base(0).lean)
+  assert.equal(base(30).twist, -base(-30).twist)
+  assert.equal(base(55).twist, targetPose([3,'SIDE',90,55,0,0,1]).twist)
+})

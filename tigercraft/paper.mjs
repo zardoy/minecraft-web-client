@@ -1,6 +1,6 @@
 import {createHash} from 'node:crypto'
 import {execFileSync} from 'node:child_process'
-import {existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, copyFileSync} from 'node:fs'
+import {mkdtempSync, rmSync, existsSync, mkdirSync, readFileSync, readdirSync, renameSync, writeFileSync, copyFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
@@ -30,6 +30,45 @@ function artifact(url, hash) {
   }
   return path
 }
+// Source releases pin the manifest and each file. Never run a downloaded
+// build script or substitute an older dist jar if compilation fails.
+function wrestlingSources (p) {
+  if (p.repo !== 'SMalone16/WrestlingMod' ||
+      createHash('sha256').update(JSON.stringify(p.sources)).digest('hex') !== p.sha256)
+    throw Error('Invalid Wrestling source manifest')
+  return ['Bout.java','Check.java','Mat.java','Wrestling.java','plugin.yml'].map(name => {
+    const path = name === 'plugin.yml' ? name : 'src/club/' + name
+    const hash = p.sources[path]
+    if (!/^[0-9a-f]{64}$/.test(hash)) throw Error('Missing hash for '+path)
+    return [name, artifact('https://raw.githubusercontent.com/'+p.repo+'/'+p.commit+'/'+path, hash)]
+  })
+}
+
+function buildWrestling (p, dir, destination) {
+  const files = wrestlingSources(p)
+  const work = mkdtempSync(root+'/cache/wrestling-')
+  const run = (cmd, args, cwd = work) => execFileSync(cmd, args, { cwd, stdio: ['ignore', 2, 2] })
+  try {
+    for (const [name, file] of files) copyFileSync(file, work+'/'+name)
+    // Extract the verified Paperclip libraries without starting a server.
+    run('java', ['-Dpaperclip.patchonly=true','-jar','paper.jar'], dir)
+    const libs = dir+'/libraries'
+    const jars = readdirSync(libs, {recursive:true}).filter(name => name.endsWith('.jar'))
+      .map(name => libs+'/'+name)
+    if (!jars.length) throw Error('Paper libraries missing for Wrestling')
+    run('javac', ['--release','21','-encoding','UTF-8','-proc:none','-cp',jars.join(':'),'-d','.',
+      'Bout.java','Check.java','Mat.java','Wrestling.java'])
+    run('java', ['-ea','-cp','.','club.Check'])
+    for (const name of readdirSync(work+'/club')) {
+      if (name.startsWith('Check') && name.endsWith('.class')) rmSync(work+'/club/'+name)
+    }
+    run('jar', ['--create','--file','WrestlingMod.jar','plugin.yml','club'])
+    renameSync(work+'/WrestlingMod.jar', destination)
+  } finally {
+    rmSync(work, {recursive:true,force:true})
+  }
+}
+
 export function provision(ids, label) {
   if (!/^[a-zA-Z0-9_-]{1,40}$/.test(label)) throw Error('Use 1–40 letters, digits, underscores or hyphens for SESSION')
   const dir = root+'/named-sessions/'+label+'/'+(ids.join('+')||'vanilla')
@@ -49,9 +88,12 @@ export function provision(ids, label) {
     'f83b8e093865806f931c7e34aae41b177d4c076335263dd124c75d6d65dd1726')
   mkdirSync(dir+'/cache',{recursive:true})
   copyFileSync(vanilla,dir+'/cache/mojang_1.21.11.jar')
-  const jars=selected.map(p=>artifact('https://raw.githubusercontent.com/'+p.repo+'/'+p.commit+'/'+p.path,p.sha256))
   copyFileSync(paper,dir+'/paper.jar')
-  jars.forEach((jar,i)=>copyFileSync(jar,dir+'/plugins/'+names[i]))
+  selected.forEach((p,i)=>{
+    const destination=dir+'/plugins/'+names[i]
+    if (p.sources) buildWrestling(p,dir,destination)
+    else copyFileSync(artifact('https://raw.githubusercontent.com/'+p.repo+'/'+p.commit+'/'+p.path,p.sha256),destination)
+  })
   writeFileSync(dir+'/selection.json',pin)
   if(existsSync(dir+'/ops.json') && JSON.parse(readFileSync(dir+'/ops.json','utf8')).length)
     throw Error('Guest sessions cannot contain operators. Use a new SESSION.')
@@ -80,7 +122,8 @@ if (process.argv[1]===fileURLToPath(import.meta.url)) {
   } else if (arg==='--verify') {
     mkdirSync(root+'/cache',{recursive:true})
     for (const p of Object.values(catalog)) {
-      artifact('https://raw.githubusercontent.com/'+p.repo+'/'+p.commit+'/'+p.path,p.sha256)
+      if (p.sources) wrestlingSources(p)
+      else artifact('https://raw.githubusercontent.com/'+p.repo+'/'+p.commit+'/'+p.path,p.sha256)
       console.log('Verified',p.name,p.version)
     }
   } else console.log(provision(select(arg),process.env.SESSION||'lab'))

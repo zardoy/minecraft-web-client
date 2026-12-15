@@ -31,7 +31,12 @@ export function targetPose ([id, name, heading, tilt, hand, phase, sign]) {
     case 'DRIVE': return pose(1.03 - .15 * t, -30 - 19 * t, .69, 48, 0, 48, 94)
     case 'LAND': return pose(1.17 - .8 * t, -14 - 22 * t, .83 - .48 * t, 24 + 66 * t, 0, 14, 108, 0, -.38 * t)
     case 'RIDE': return pose(1.04, -39, .72, 52, reach * 12, 50, 89)
-    case 'BASE': return pose(.75, -14, .55, 66, 0, 52, 62, 0, -.22)
+    case 'BASE': {
+      // A posted wrestler can be midway through a turn before exposure.
+      const t = clamp(Math.abs(tilt) / 55, 0, 1)
+      return pose(.75 - .30*t, -14 + 36*t, .55 - .05*t, 66 + 24*t,
+        roll, 52 - 44*t, 62 + 33*t, 0, -.22 - .17*t)
+    }
     case 'BELLY': return pose(.39, -28, .32, 90, roll, 0, 165, roll * .65, -.39)
     case 'TURN': return pose(.96, -44, .69, 53, reach * 36, 43, 108, -reach * 20)
     case 'SIDE': return pose(.45, clamp(Math.abs(roll) - 90, -28, 61), .50, 90,
