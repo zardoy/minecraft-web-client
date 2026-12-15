@@ -5,14 +5,14 @@ import {resolve} from 'node:path'
 import {fileURLToPath} from 'node:url'
 
 export const catalog = JSON.parse(readFileSync(new URL('./plugins.lock.json', import.meta.url)))
-export const numbers=['luckychests','soccer','zombies','eaglervators','locust','triplejump','airplane','space','trees','city','themepark','mathworld','proceduralmaze','economy','underwaterworld','backrooms']
+export const numbers=['luckychests','soccer','zombies','eaglervators','locust','triplejump','airplane','space','trees','city','themepark','mathworld','proceduralmaze','economy','underwaterworld','backrooms','amongeveryone']
 const undercity = ['city','zombies','luckychests','eaglervators']
 export function select(value) {
   const ids = value === 'undercity' || value === 'u' ? undercity :
     value === 'vanilla' ? [] : value.split(',').map(x=>x.trim()).map(x=>/^[1-9][0-9]*$/.test(x)?numbers[Number(x)-1]:x)
   if (ids.some(id=>!Object.hasOwn(catalog,id)) || new Set(ids).size !== ids.length)
     throw Error('Unknown or repeated plugin. See --list-plugins.')
-  if (ids.length > 1 && ids.some(id=>['economy','proceduralmaze','underwaterworld','themepark','soccer','backrooms'].includes(id)))
+  if (ids.length > 1 && ids.some(id=>['economy','proceduralmaze','underwaterworld','themepark','soccer','backrooms','amongeveryone'].includes(id)))
     throw Error('Run this activity alone to isolate spawn, world or player state.')
   if (ids.includes('airplane') && ids.includes('triplejump'))
     throw Error('Airplane and Triple Jump both handle flight toggles.')

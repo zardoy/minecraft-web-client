@@ -158,5 +158,15 @@
     "version": "1.0.0",
     "api": "1.21",
     "sha256": "995497709292807cd50ae5b817807fae53ca97a299bea27ece5445ec36ba4dc6"
+  },
+  "amongeveryone": {
+    "title": "Among Everyone",
+    "repo": "SMalone16/AmongEveryone",
+    "commit": "2e79a675f4d39e80703e376ec2885937cdfa3e7a",
+    "path": "dist/AmongEveryone.jar",
+    "name": "AmongEveryone",
+    "version": "1.0.0",
+    "api": "1.21",
+    "sha256": "c531f2832f0c193b2071bec4c6aae240f9d561a49284faa9904f6f7491572252"
   }
 }
