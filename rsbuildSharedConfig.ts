@@ -136,6 +136,11 @@ export const rspackViewerConfig = (config: any, { appendPlugins, addRules, rspac
     }))
     addRules([
         {
+            test: /[\\/](minecraft-inventory[\\/]src[\\/]hooks[\\/]useMobile|minecraft-renderer[\\/]src[\\/]three[\\/]entities)\.ts$|[\\/]mineflayer[\\/]lib[\\/]plugins[\\/]entities\.js$/,
+            enforce: 'pre',
+            use: [path.resolve(__dirname, 'tigercraft/input-map-loader.cjs')],
+        },
+        {
             // Keep scope-hoisting on. Rename deepslate's two `class Ref` bindings so concatenation stays valid.
             test: /deepslate[/\\]lib[/\\]nbt[/\\]Nbt(?:Chunk|Region)\.js$/,
             enforce: 'pre',

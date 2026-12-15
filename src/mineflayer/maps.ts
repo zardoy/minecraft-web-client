@@ -1,5 +1,6 @@
 import { mapDownloader } from 'mineflayer-item-map-downloader'
-import { setImageConverter } from 'mineflayer-item-map-downloader/lib/util'
+import { mergePixels, type MapPatch } from './mapPixels'
+import { setImageConverter, mapToImage } from 'mineflayer-item-map-downloader/lib/util'
 import { getThreeJsRendererMethods } from 'minecraft-renderer/src/three/threeJsMethods'
 
 setImageConverter((buf: Uint8Array) => {
@@ -15,10 +16,26 @@ setImageConverter((buf: Uint8Array) => {
 })
 
 customEvents.on('mineflayerBotCreated', () => {
-  bot.on('login', () => {
-    bot.loadPlugin(mapDownloader)
-    bot.mapDownloader.on('new_map', ({ png, id }) => {
-      getThreeJsRendererMethods()?.updateMap(id, png)
+  const client = bot
+  client.once('login', () => {
+    client.loadPlugin(mapDownloader)
+    const saver = client.mapDownloader
+    const tiles = new Map<number, Uint8Array>()
+    // Replace the downloader's first-full-packet-only cache policy.
+    Object.assign(saver, {
+      onMapPacket (packet: MapPatch & { itemDamage: number }) {
+        const id = packet.itemDamage
+        if (!packet.data?.length) return
+        const pixels = tiles.get(id) ?? new Uint8Array(128 * 128)
+        if (!mergePixels(pixels, packet) && tiles.has(id)) return
+        tiles.set(id, pixels)
+        void mapToImage(pixels, id, client.majorVersion).then(png => {
+          if (bot !== client) return
+          saver.maps[id] = png
+          saver.emit('new_map', { id, png, name: 'map_' + id + '.png' })
+          getThreeJsRendererMethods()?.updateMap(id, png)
+        }).catch(console.error)
+      },
     })
   })
 })
