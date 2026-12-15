@@ -4,7 +4,7 @@ import {catalog,select,provision} from './paper.mjs'
 import {handshake,parseStatus} from './status.mjs'
 
 test('catalog pins all legacy activities and authenticated download inputs',()=>{
-  assert.equal(Object.keys(catalog).length,16)
+  assert.equal(Object.keys(catalog).length,18)
   for(const p of Object.values(catalog)){
     assert.match(p.repo,/^SMalone16\/[a-zA-Z0-9.-]+$/)
     assert.match(p.commit,/^[a-f0-9]{40}$/)
@@ -41,8 +41,12 @@ test('stable numeric toggles, reset and conflict recovery',()=>{
   assert.deepEqual(toggle([],'1'),['luckychests'])
   assert.deepEqual(toggle(['luckychests'],'1'),[])
   assert.deepEqual(toggle([],'14'),['economy'])
-  assert.deepEqual(toggle([],'16'),['wrestling'])
+  assert.deepEqual(toggle([],'18'),['wrestling'])
   assert.deepEqual(toggle([],'15'),['underwaterworld'])
+  assert.deepEqual(toggle([],'16'),['backrooms'])
+  assert.deepEqual(toggle([],'17'),['amongeveryone'])
+  assert.throws(()=>select('amongeveryone,backrooms'))
+  assert.throws(()=>select('backrooms,city'))
   assert.deepEqual(toggle(['trees'],'0'),[])
   assert.deepEqual(toggle([],'u'),select('undercity'))
   const active=['economy']

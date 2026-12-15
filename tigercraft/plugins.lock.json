@@ -149,10 +149,30 @@
     "api": "1.21",
     "sha256": "5699883c7ffa2a47a66845d2c53062943b31abfe6e9bb3b9c1445fe1da018f39"
   },
+  "backrooms": {
+    "title": "The Room in the Back",
+    "repo": "SMalone16/TheRoomInTheBack",
+    "commit": "2c8be9df46cbfc01bb8b8fd0452213c3446976f4",
+    "path": "dist/TheRoomInTheBack.jar",
+    "name": "TheRoomInTheBack",
+    "version": "1.0.0",
+    "api": "1.21",
+    "sha256": "995497709292807cd50ae5b817807fae53ca97a299bea27ece5445ec36ba4dc6"
+  },
+  "amongeveryone": {
+    "title": "Among Everyone",
+    "repo": "SMalone16/AmongEveryone",
+    "commit": "2e79a675f4d39e80703e376ec2885937cdfa3e7a",
+    "path": "dist/AmongEveryone.jar",
+    "name": "AmongEveryone",
+    "version": "1.0.0",
+    "api": "1.21",
+    "sha256": "c531f2832f0c193b2071bec4c6aae240f9d561a49284faa9904f6f7491572252"
+  },
   "wrestling": {
     "title": "Wrestling • Open-world folkstyle",
     "repo": "SMalone16/WrestlingMod",
-    "commit": "be7e338c05d88e6e05c8762a49ad6eeba9f8c7e4",
+    "commit": "95bb7a4c4a5aaa68ff26726a940f4e85dc383fe3",
     "path": "dist/WrestlingMod.jar",
     "name": "WrestlingMod",
     "version": "1.2.0",
