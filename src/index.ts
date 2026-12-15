@@ -944,7 +944,7 @@ export async function connect (connectOptions: ConnectOptions) {
       // Bot position callback
       const botPosition = (instant = false) => {
         appViewer.lastCamUpdate = Date.now()
-        appViewer.backend?.updateCamera(
+        if (!wrestlingView?.connected) appViewer.backend?.updateCamera(
           bot.entity.position,
           bot.entity.yaw + (wrestlingView?.glance ?? 0),
           bot.entity.pitch,

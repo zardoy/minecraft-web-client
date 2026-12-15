@@ -3,7 +3,7 @@
 const rad = Math.PI / 180
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x))
 const delta = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a))
-/** @type {ReturnType<typeof targetPose>} */
+/** @type {{eye:number,glance:number,connected:boolean} | null} */
 export let wrestlingView = null
 
 export function targetPose ([id, name, heading, tilt, hand, phase, sign]) {
@@ -95,6 +95,7 @@ export function rig (object, p) {
 
 export function poseController (bot, viewer, getWorld) {
   let poses = new Map(), lastTick = 0, previous, original, renderer
+  let rival = -1, focus
   const live = new Map()
   let clean = []
   function restore () {
@@ -110,8 +111,16 @@ export function poseController (bot, viewer, getWorld) {
     restore()
     original.apply(this, args)
     for (const [id, p] of live) {
-      const entity = this.entities[id]
+      const entity = id === bot.entity?.id ? this.playerEntity : this.entities[id]
       if (!entity?.playerObject || !entity.visible) continue
+      // The renderer normally places the local avatar under the camera target.
+      // The sideline target is the midpoint, so restore the actual feet each frame.
+      if (entity === this.playerEntity && focus) {
+        const feet = entity.position.clone()
+        const pos = bot.entity.position
+        entity.position.set(pos.x, pos.y, pos.z)
+        clean.push(() => entity.position.copy(feet))
+      }
       const old = entity.rotation.y
       entity.rotation.y = p.yaw
       clean.push(rig(entity.playerObject, p), () => { entity.rotation.y = old })
@@ -120,6 +129,7 @@ export function poseController (bot, viewer, getWorld) {
   function free () {
     if (!previous) return
     const state = viewer.playerState.reactive
+    focus = undefined
     wrestlingView = null
     state.perspective = previous.perspective
     state.eyeHeight = previous.eye
@@ -153,12 +163,24 @@ export function poseController (bot, viewer, getWorld) {
     if (!me) return free()
     const state = viewer.playerState.reactive
     previous ??= { perspective: state.perspective, eye: state.eyeHeight }
-    wrestlingView = me
-    state.perspective = 'first_person'
-    state.eyeHeight = me.eye
-    // Input stays opponent-relative. Only the view follows the neck during side turns.
-    void bot.look(me.yaw, me.pitch, true)
-    viewer.backend?.updateCamera(bot.entity.position, me.yaw + me.glance, me.pitch, { instant: true })
+    const connected = rival >= 0 && live.has(rival) && rival !== bot.entity.id
+    const eye = connected ? .62 : me.eye
+    wrestlingView = { connected, eye, glance: connected ? 0 : me.glance }
+    state.perspective = connected ? 'third_person_back' : 'first_person'
+    state.eyeHeight = eye
+    // Keep keyboard movement facing the opponent, even during an inverted pose.
+    void bot.look(me.yaw, connected ? 0 : me.pitch, true)
+    const pos = bot.entity.position
+    if (!connected) {
+      focus = undefined
+      viewer.backend?.updateCamera(pos, me.yaw + me.glance, me.pitch, { instant: true })
+      return
+    }
+    const other = bot.entities?.[rival]?.position
+    const target = other && pos.distanceTo(other) < 6 ? pos.plus(other).scaled(.5) : pos.clone()
+    focus = !focus || focus.distanceTo(target) > 4 ? target : focus.plus(target.minus(focus).scaled(alpha))
+    // Both screens look north from the same elevated sideline. Only position tracks.
+    viewer.backend?.updateCamera(focus, 0, -.54, { instant: true })
   }
   function clear () {
     bot.removeListener('physicsTick', frame)
@@ -167,14 +189,16 @@ export function poseController (bot, viewer, getWorld) {
     detach()
     free()
   }
-  function update (rows) {
+  function update (rows, opponent = -1) {
+    rival = opponent
     if (!rows.length) return clear()
     if (!poses.size) bot.on('physicsTick', frame)
     poses = new Map(rows.map(row => [row[0], targetPose(row)]).filter(([, p]) => p))
     for (const id of live.keys()) if (!poses.has(id)) live.delete(id)
     if (!poses.size) return clear()
     if (!poses.has(bot.entity?.id)) free()
-    if (!lastTick || !wrestlingView && poses.has(bot.entity?.id)) frame()
+    frame()
+    return poses.get(bot.entity?.id)?.yaw
   }
   return { update, clear }
 }

@@ -230,3 +230,54 @@ test('only the whistle signal plays a short two-tone cue',t=>{
   hud('Neutral\t\t[]')
   assert.deepEqual(stops,[1.37,1.37])
 })
+
+import { Vec3 } from 'vec3'
+import { Group } from 'three'
+import { project } from '../src/wrestling.mjs'
+
+test('contact tracks midpoint, keeps feet separate and holds camera through rolls', () => {
+  const bot = Object.assign(new EventEmitter(), {
+    entity: { id: 7, position: new Vec3(10, 65, 3) },
+    entities: { 8: { position: new Vec3(12, 65, 3) } },
+    look (yaw, pitch) { Object.assign(this.entity, { yaw, pitch }) }
+  })
+  const reactive = { eyeHeight: 1.62, perspective: 'third_person_front' }
+  let shot
+  const backend = { updateCamera (...args) { shot = args } }
+  function wrestler () {
+    const playerObject = new Group()
+    playerObject.skin = new Group()
+    for (const key of ['head','leftArm','rightArm','leftLeg','rightLeg']) playerObject.skin[key] = new Group()
+    return Object.assign(new Group(), { playerObject })
+  }
+  const local = wrestler(), remote = wrestler()
+  const render = () => local.position.set(11, 65, 3)
+  const world = { entities: { render, playerEntity: local, entities: { 8: remote } } }
+  const camera = poseController(bot, { playerState: { reactive }, backend }, () => world)
+  const rows = [[7,'TIE',270,0,0,0,1],[8,'STANCE',90,0,0,0,1]]
+  camera.update(rows, 8)
+  assert.equal(reactive.perspective, 'third_person_back')
+  assert.deepEqual(shot[0], new Vec3(11,65,3))
+  const angles = shot.slice(1,3)
+  world.entities.render()
+  assert.equal(local.position.x, 10)
+  assert.equal(local.rotation.y, Math.PI * 1.5)
+  assert.equal(remote.rotation.y, Math.PI / 2)
+  bot.entities[8].position.z += 1
+  camera.update([[7,'FLAT',90,100,0,0,1],[8,'COVER',270,100,0,0,1]], 8)
+  assert.deepEqual(shot.slice(1,3), angles)
+  assert.ok(shot[0].z > 3)
+  assert.equal(bot.entity.pitch, 0)
+  camera.update(rows)
+  assert.equal(reactive.perspective, 'first_person')
+  camera.clear()
+  assert.equal(world.entities.render, render)
+  assert.equal(local.rotation.y, 0)
+  assert.equal(reactive.perspective, 'third_person_front')
+})
+
+test('opposing drives point opposite ways in fixed mat coordinates', () => {
+  assert.equal(project(0,1,Math.PI * 1.5)[0], 1)
+  assert.equal(project(0,1,Math.PI / 2)[0], -1)
+  assert.equal(project(1,0,0)[0], 1)
+})

@@ -576,6 +576,7 @@ export class PlayerStateControllerMain {
     if (this.eyeHeightWatchInstalled) return
     this.eyeHeightWatchInstalled = true
     subscribeKey(this.reactive, 'eyeHeight', () => {
+      if (wrestlingView?.connected) return
       appViewer.backend?.updateCamera(bot.entity.position, bot.entity.yaw + (wrestlingView?.glance ?? 0), bot.entity.pitch, {
         movementMode: getCameraMovementMode(bot),
       })

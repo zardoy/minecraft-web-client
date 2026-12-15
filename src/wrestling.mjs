@@ -68,6 +68,7 @@ export function attachWrestling (client, playing, controller = undefined) {
     window.removeEventListener('keyup', key, { capture: true })
     window.removeEventListener('blur', release)
     document.removeEventListener('visibilitychange', release)
+    dial?.remove()
     panel?.remove()
     panel = undefined
   }
@@ -86,10 +87,12 @@ export function attachWrestling (client, playing, controller = undefined) {
       panel.style.cssText = 'position:fixed;left:14px;top:12%;z-index:30;pointer-events:none;white-space:pre-wrap;max-width:46vw;padding:10px 14px;border-left:3px solid #44eecb;background:#07121dda;color:#fff;font:600 clamp(11px,1vw,16px)/1.55 monospace;border-radius:3px'
       label = document.createElement('div')
       dial = document.createElement('canvas')
-      dial.width = dial.height = 144
-      dial.style.cssText = 'width:72px;height:72px;float:right;margin-left:10px'
-      panel.append(dial, label)
-      document.body.append(panel)
+      dial.width = 480
+      dial.height = 524
+      dial.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);bottom:max(54px,8vh);width:min(216px,26vh,52vw);height:auto;pointer-events:none;z-index:31'
+      dial.hidden = true
+      panel.append(label)
+      document.body.append(panel, dial)
       window.addEventListener('keydown', key, { capture: true })
       window.addEventListener('keyup', key, { capture: true })
       window.addEventListener('blur', release)
@@ -97,11 +100,15 @@ export function attachWrestling (client, playing, controller = undefined) {
       timer = setInterval(() => {
         if (Date.now() - last > 3000) return detach()
         panel.hidden = !playing()
-        if (panel.hidden || document.hidden) release()
+        if (panel.hidden || document.hidden) { dial.hidden = true; release() }
         else if (mask) send()
       }, 150)
     }
     const [message, metrics, snapshot, signal] = Buffer.from(packet.data).toString('utf8').split('\t')
+    const data = metrics?.split(' ').map(Number) ?? []
+    const valid = data.length === 12 && data.every(Number.isSafeInteger)
+    const rival = valid ? data[10] : -1
+    let yaw
     if (controller) {
       let rows
       try { rows = JSON.parse(snapshot || '[]') } catch { rows = [] }
@@ -110,35 +117,93 @@ export function attachWrestling (client, playing, controller = undefined) {
         !Number.isInteger(row[0]) || !row.slice(2).every(x => Number.isFinite(x) && Math.abs(x) <= 360))) {
         rows = []
       }
-      controller.update(rows)
+      yaw = controller.update(rows, rival)
     }
     if (signal === 'whistle' && audio?.state === 'running') whistle(audio)
     label.textContent = message
-    dial.hidden = !metrics
-    if (!metrics) return
-    const [x, y, count] = metrics.split(' ').map(Number)
-    if (![x, y, count].every(Number.isFinite)) return
-    const ctx = dial.getContext('2d')
-    if (!ctx) return
-    ctx.clearRect(0, 0, 144, 144)
-    ctx.lineWidth = 4
-    ctx.strokeStyle = '#71849b'
-    ctx.beginPath()
-    ctx.arc(72, 72, 55, 0, 2 * Math.PI)
-    ctx.moveTo(17, 72)
-    ctx.lineTo(127, 72)
-    ctx.moveTo(72, 17)
-    ctx.lineTo(72, 127)
-    ctx.stroke()
-    const scale = Math.min(0.41, 58 / Math.max(1, Math.hypot(x, y)))
-    ctx.fillStyle = Math.hypot(x, y) > 73 ? '#ff8665' : '#44eecb'
-    ctx.beginPath()
-    ctx.arc(72 + x * scale, 72 - y * scale, 10, 0, 2 * Math.PI)
-    ctx.fill()
-    ctx.strokeStyle = '#ffbf50'
-    ctx.lineWidth = 8
-    ctx.beginPath()
-    ctx.arc(72, 72, 66, -Math.PI / 2, -Math.PI / 2 + count * Math.PI / 20)
-    ctx.stroke()
+    dial.hidden = rival < 0 || !Number.isFinite(yaw) || !playing()
+    if (!dial.hidden) drawPressure(dial.getContext('2d'), data, yaw)
   })
+}
+
+// Rotate each wrestler's right/forward into the fixed sideline view.
+export function project (right, forward, yaw) {
+  return [right * Math.cos(yaw) - forward * Math.sin(yaw),
+    -right * Math.sin(yaw) - forward * Math.cos(yaw)]
+}
+
+export function drawPressure (ctx, data, yaw) {
+  if (!ctx) return
+  const [gas, count, , broken] = data.slice(8)
+  const mint = '#51ffe1', amber = '#ffbe57', red = '#ff655c'
+  ctx.setTransform(2, 0, 0, 2, 240, 240)
+  ctx.clearRect(-120, -120, 240, 262)
+  const circle = (x, y, r, fill, stroke, width) => {
+    ctx.beginPath()
+    ctx.arc(x, y, r, 0, Math.PI * 2)
+    ctx.fillStyle = fill
+    ctx.fill()
+    ctx.strokeStyle = stroke
+    ctx.lineWidth = width
+    ctx.stroke()
+  }
+  const risk = Math.hypot(data[0], data[1]) >= 800 || broken === 1
+  circle(0, 0, 72, '#061522b8', risk ? red : broken === 2 ? amber : '#d8edffbb', broken ? 4 : 2)
+  circle(0, 0, 36, 'transparent', '#ffffff30', 1)
+  ctx.fillStyle = '#ffffff35'
+  ctx.fillRect(-72, 0, 144, 1)
+  ctx.fillRect(0, -72, 1, 144)
+  if (count) {
+    ctx.beginPath()
+    ctx.arc(0, 0, 78, -Math.PI / 2, -Math.PI / 2 + count * Math.PI / 20)
+    ctx.strokeStyle = red
+    ctx.lineWidth = 4
+    ctx.stroke()
+  }
+  function marker (i, scale, color, angle) {
+    const [dx, dy] = project(data[i] / scale, data[i+1] / scale, angle)
+    const [fx, fy] = project(data[i+2] / scale, data[i+3] / scale, angle)
+    const size = 72 / Math.max(1, Math.hypot(dx, dy) / 1.09)
+    ctx.save()
+    ctx.translate(dx * size, dy * size)
+    if (i) ctx.setLineDash([4, 3])
+    circle(0, 0, i ? 15 : 9, color + '40', color, 2)
+    ctx.setLineDash([])
+    const power = Math.hypot(fx, fy)
+    if (power > .02) {
+      ctx.rotate(Math.atan2(fy, fx))
+      const length = Math.min(39, 9 + 19 * power)
+      ctx.beginPath()
+      ctx.moveTo(0, 0)
+      ctx.lineTo(length, 0)
+      ctx.moveTo(length - 6, -5)
+      ctx.lineTo(length, 0)
+      ctx.lineTo(length - 6, 5)
+      ctx.strokeStyle = '#07121d'
+      ctx.lineWidth = 5
+      ctx.stroke()
+      ctx.lineWidth = 3
+      ctx.strokeStyle = color
+      ctx.stroke()
+    }
+    ctx.restore()
+  }
+  marker(4, 6, amber, yaw + Math.PI)
+  marker(0, 1000, mint, yaw)
+  ctx.fillStyle = '#061522eb'
+  ctx.translate(0, 10)
+  ctx.fillRect(-102, 84, 204, 44)
+  ctx.font = 'bold 13px sans-serif'
+  ctx.fillStyle = mint
+  ctx.fillText('YOU', -92, 101)
+  ctx.fillStyle = amber
+  ctx.fillText('RIVAL', -53, 101)
+  ctx.fillStyle = '#fff'
+  ctx.textAlign = 'right'
+  ctx.fillText('STAMINA ' + gas + '%', 94, 101)
+  ctx.textAlign = 'left'
+  ctx.fillStyle = '#334552'
+  ctx.fillRect(-92, 109, 184, 9)
+  ctx.fillStyle = gas < 25 ? red : mint
+  ctx.fillRect(-92, 109, 184 * gas / 100, 9)
 }
