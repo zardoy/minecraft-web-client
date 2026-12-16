@@ -4,6 +4,7 @@ import { subscribe } from 'valtio'
 import { subscribeKey } from 'valtio/utils'
 import { HandItemBlock, UseItemAction, UseItemParticleEffect, UseItemSession, UseItemSnapshot } from 'minecraft-renderer/src/playerState/types'
 import { getThreeJsRendererMethods } from 'minecraft-renderer/src/three/threeJsMethods'
+import { wrestlingView } from '../wrestlingPoses.mjs'
 import { beforeRenderFrame } from '../beforeRenderFrame'
 import { gameAdditionalState } from '../globalState'
 import { options } from '../optionsStorage'
@@ -257,7 +258,7 @@ export class PlayerStateControllerMain {
       this.updateMovementState()
       this.reactive.sneaking = bot.controlState.sneak
       this.reactive.flying = gameAdditionalState.isFlying
-      this.reactive.eyeHeight = bot.controlState.sneak && !gameAdditionalState.isFlying ? SNEAK_EYE_HEIGHT : STANDING_EYE_HEIGHT
+      this.reactive.eyeHeight = wrestlingView?.eye ?? (bot.controlState.sneak && !gameAdditionalState.isFlying ? SNEAK_EYE_HEIGHT : STANDING_EYE_HEIGHT)
     }
     updateSneakingOrFlying()
     bot.on('physicsTick', () => {
@@ -575,7 +576,8 @@ export class PlayerStateControllerMain {
     if (this.eyeHeightWatchInstalled) return
     this.eyeHeightWatchInstalled = true
     subscribeKey(this.reactive, 'eyeHeight', () => {
-      appViewer.backend?.updateCamera(bot.entity.position, bot.entity.yaw, bot.entity.pitch, {
+      if (wrestlingView?.connected) return
+      appViewer.backend?.updateCamera(bot.entity.position, bot.entity.yaw + (wrestlingView?.glance ?? 0), bot.entity.pitch, {
         movementMode: getCameraMovementMode(bot),
       })
     })
