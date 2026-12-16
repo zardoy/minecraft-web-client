@@ -172,17 +172,17 @@
   "wrestling": {
     "title": "Wrestling • Open-world folkstyle",
     "repo": "SMalone16/WrestlingMod",
-    "commit": "4682495279a6b110899925377aa688a2d72d77e9",
+    "commit": "0ffad11d1b6520979647101c83b45d0b6dc664f3",
     "path": "dist/WrestlingMod.jar",
     "name": "WrestlingMod",
-    "version": "1.5.0",
+    "version": "1.5.1",
     "api": "1.21",
-    "sha256": "550f2519fe1df1913a5ff567b5e994048e957c578d825282c2445db921989ed3",
+    "sha256": "78a50bd84b34858916fce9d8718c2599348d07259f0da2448f8c94067b6bcbac",
     "sources": {
-      "src/club/Bout.java": "85b712dd7f1512ce519712788479b19df28459e3e62e8a7e42f7b21b332c26cd",
-      "src/club/Check.java": "edde981b86c3744be374b8c6d4314fa9ca40a299c1482ee004145534302b8737",
+      "src/club/Bout.java": "0f43ccea8991ab81877d2c15516d9cee80196fa498ff93705bc9f0427a15ea62",
+      "src/club/Check.java": "df0ba4ef114902539f48a3a71a28a552d94bbfdd64610ec84fc1df5ea9b918c1",
       "src/club/Wrestling.java": "79b8dd06e5d70901b02a597f6b1e85f4f624c2b66f8c753528dbedbeecba160d",
-      "plugin.yml": "ebfb72ad5ed61202d0de853b29f81e5757549c91f8640714d25ab1bef663f3f5",
+      "plugin.yml": "a4c5e9a25dd7ffa46ebf7160243e651b2a715b7156fad974850a1f1340938c57",
       "src/club/Mat.java": "6d7059dd894ea98ce6a228648afd99de58f4e047da4dd231ea71dc299282646b"
     }
   }
