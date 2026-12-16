@@ -58,6 +58,9 @@ export const appAndRendererSharedConfig = () => defineConfig({
             dns: path.join(__dirname, `./src/shims/dns.js`),
             yggdrasil: path.join(__dirname, `./src/shims/yggdrasilReplacement.ts`),
             'three$': 'three/src/Three.js',
+            // the renderer's WebGPU backend: the same source entries, so 'three', 'three/webgpu' and 'three/tsl' share one core
+            'three/webgpu$': 'three/src/Three.WebGPU.js',
+            'three/tsl$': 'three/src/nodes/TSL.js',
             'stats.js$': 'stats.js/src/Stats.js',
         },
         define: {
