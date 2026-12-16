@@ -1128,7 +1128,7 @@ const maybeEnterGame = () => {
     return waitForConfigFsLoad(async () => {
       try {
         const r = await fetch('/seat', { cache: 'no-store' })
-        if (!r.ok) throw new Error('Unable to retrieve classroom seat')
+        if (!r.ok) throw new Error('Could not load the classroom seat')
         const { username } = await r.json()
         options.renderDistance = navigator.userAgent.includes('CrOS') || navigator.hardwareConcurrency <= 4 ? 3 : 4
         await connect({ username, botVersion: '1.21.11', saveServerToHistory: false,
