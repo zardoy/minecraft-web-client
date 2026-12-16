@@ -94,6 +94,10 @@ export function provision(ids, label) {
     if (p.sources) buildWrestling(p,dir,destination)
     else copyFileSync(artifact('https://raw.githubusercontent.com/'+p.repo+'/'+p.commit+'/'+p.path,p.sha256),destination)
   })
+  // The generator must be selected before Paper creates its first overworld.
+  if (ids.includes('economy') && !existsSync(dir+'/bukkit.yml')) {
+    writeFileSync(dir+'/bukkit.yml','worlds:\n  world:\n    generator: MinecraftEconomy\n')
+  }
   writeFileSync(dir+'/selection.json',pin)
   if(existsSync(dir+'/ops.json') && JSON.parse(readFileSync(dir+'/ops.json','utf8')).length)
     throw Error('Guest sessions cannot contain operators. Use a new SESSION.')

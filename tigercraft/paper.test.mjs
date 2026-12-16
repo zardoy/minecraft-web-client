@@ -12,7 +12,7 @@ test('catalog pins all legacy activities and authenticated download inputs',()=>
     assert.match(p.path,/^dist\/[a-zA-Z0-9.-]+\.jar$/)
     assert.ok(['1.21','1.21.11'].includes(p.api))
   }
-  assert.equal(catalog.economy.version,'0.5.0')
+  assert.equal(catalog.economy.version,'0.7.0')
   assert.equal(catalog.eaglervators.version,'1.0.1')
 })
 test('stable world keys and incompatible activities',()=>{
@@ -231,7 +231,8 @@ test('only the whistle signal plays a short two-tone cue',t=>{
   assert.deepEqual(stops,[1.37,1.37])
 })
 
-import { Vec3 } from 'vec3'
+import vec3 from 'vec3'
+const { Vec3 } = vec3
 import { Group } from 'three'
 import { project } from '../src/wrestling.mjs'
 

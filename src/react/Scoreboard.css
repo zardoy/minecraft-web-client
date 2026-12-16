@@ -37,10 +37,39 @@
 }
 
 .scoreboard-container[data-settlement="true"] {
-  font-size: clamp(4px, 0.36rem, 7px);
-  background-color: rgba(9, 18, 27, .78);
-  max-height: 82%;
-  padding: 4px 6px;
-  color: white;
-  border-radius: 3px;
+  right: 8px;
+  color: #f5f8f9;
+  background: rgb(12 24 34 / 88%);
+  border: 1px solid rgb(170 214 221 / 28%);
+  border-radius: 6px;
+  padding: 7px 10px;
+  gap: 2px;
+  font-size: clamp(7px, min(0.84vw, 2.35vh), 12px);
+  line-height: 1.45;
+  max-height: 86vh;
+  font-variant-numeric: tabular-nums;
+}
+
+.scoreboard-container[data-settlement="true"] .scoreboard-title {
+  color: #ffcf72;
+  letter-spacing: .1em;
+  text-align: left;
+  text-transform: uppercase;
+  border-bottom: 1px solid #526470;
+  padding-bottom: 4px;
+  margin-bottom: 3px;
+}
+
+.scoreboard-container[data-settlement="true"] .item-container:nth-last-child(4) {
+  border-top: 1px solid #526470;
+  padding-top: 5px;
+  margin-top: 3px;
+}
+
+@media (max-height: 420px) {
+  .scoreboard-container[data-settlement="true"] {
+    font-size: 7px;
+    gap: 0;
+    padding: 4px 6px;
+  }
 }

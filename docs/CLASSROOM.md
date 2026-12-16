@@ -1,5 +1,7 @@
 # TigerCraft classroom lab • December 14, 2026
 
+**Economy 14** now includes [Great Swamp creatures and controls](GREAT-SWAMP.md). Start with a fresh session label.
+
 [Create a Codespace on tigercraft](https://codespaces.new/SMalone16/mc-web-client2026?ref=tigercraft). Choose 4 cores and 16 GB. Rebuild the container if it predates the Java 21 feature. Start with 8080 private. Never forward 25565.
 
 ```bash
