@@ -555,7 +555,7 @@ export async function connect (connectOptions: ConnectOptions) {
         finalVersion = autoVersionSelect.version
         checkForbiddenVersion(finalVersion)
       }
-      initialLoadingText = `Connecting to server ${parsedServer.isWebSocket ? server.host : server.host + ":" + (server.port ?? 25_565)} with version ${finalVersion}`
+      initialLoadingText = `Connecting to server ${parsedServer.isWebSocket ? server.host : server.host + ':' + (server.port ?? 25_565)} with version ${finalVersion}`
     } else if (connectOptions.viewerWsConnect) {
       initialLoadingText = `Connecting to Mineflayer WebSocket server ${connectOptions.viewerWsConnect}`
     } else if (connectOptions.worldStateFileContents) {
@@ -944,12 +944,14 @@ export async function connect (connectOptions: ConnectOptions) {
       // Bot position callback
       const botPosition = (instant = false) => {
         appViewer.lastCamUpdate = Date.now()
-        if (!wrestlingView?.connected) appViewer.backend?.updateCamera(
-          bot.entity.position,
-          bot.entity.yaw + (wrestlingView?.glance ?? 0),
-          bot.entity.pitch,
-          { movementMode: getCameraMovementMode(bot), instant },
-        )
+        if (!wrestlingView?.connected) {
+          appViewer.backend?.updateCamera(
+            bot.entity.position,
+            bot.entity.yaw + (wrestlingView?.glance ?? 0),
+            bot.entity.pitch,
+            { movementMode: getCameraMovementMode(bot), instant },
+          )
+        }
         void appViewer.worldView?.updatePosition(bot.entity.position)
       }
       bot.on('move', () => botPosition())
@@ -1126,9 +1128,9 @@ const maybeEnterGame = () => {
     return waitForConfigFsLoad(async () => {
       try {
         const r = await fetch('/seat', { cache: 'no-store' })
-        if (!r.ok) throw new Error()
+        if (!r.ok) throw new Error('Unable to retrieve classroom seat')
         const { username } = await r.json()
-        options.renderDistance = /CrOS/.test(navigator.userAgent) || navigator.hardwareConcurrency <= 4 ? 3 : 4
+        options.renderDistance = navigator.userAgent.includes('CrOS') || navigator.hardwareConcurrency <= 4 ? 3 : 4
         await connect({ username, botVersion: '1.21.11', saveServerToHistory: false,
           server: (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + '/play' })
       } catch {

@@ -1,6 +1,6 @@
-import { wrestlingView } from './wrestlingPoses.mjs'
 import { getClampedBoatPassengerYaw, isBoatEntityName } from 'minecraft-renderer/src/three/entity/boatPassengerRotation'
 import { getPlayerStateUtils } from 'minecraft-renderer/src'
+import { wrestlingView } from './wrestlingPoses.mjs'
 import { contro } from './controls'
 import { activeModalStack, isGameActive, miscUiState, showModal } from './globalState'
 import { options } from './optionsStorage'
