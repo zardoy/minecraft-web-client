@@ -1,4 +1,3 @@
-import { tooltip } from './itemText.mjs'
 import mojangson from 'mojangson'
 import nbt from 'prismarine-nbt'
 import { fromFormattedString } from '@xmcl/text-component'
@@ -7,6 +6,7 @@ import { getItemDefinition } from 'mc-assets/dist/itemDefinitions'
 import { ItemSpecificContextProperties } from 'minecraft-renderer/src/playerState/types'
 import { ResourcesManagerCommon } from 'minecraft-renderer/src/resourcesManager'
 import { MessageFormatPart } from '../chatUtils'
+import { tooltip } from './itemText.mjs'
 
 type RenderSlotComponent = {
   type: string,

@@ -1,7 +1,7 @@
 import { mapDownloader } from 'mineflayer-item-map-downloader'
-import { mergePixels, type MapPatch } from './mapPixels'
 import { setImageConverter, mapToImage } from 'mineflayer-item-map-downloader/lib/util'
 import { getThreeJsRendererMethods } from 'minecraft-renderer/src/three/threeJsMethods'
+import { mergePixels, type MapPatch } from './mapPixels'
 
 setImageConverter((buf: Uint8Array) => {
   const canvas = document.createElement('canvas')
