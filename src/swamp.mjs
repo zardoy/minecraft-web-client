@@ -1,30 +1,51 @@
 import { Buffer } from 'buffer'
 import * as THREE from 'three'
 import { forms } from './swampCatalog.mjs'
+import { journalUI, music } from './swampJournal.mjs'
 import { sculpture } from './swampModels.mjs'
 
 const channel = 'pawling:swamp'
 const controls = ['KeyW', 'KeyS', 'KeyA', 'KeyD', 'Space', 'ControlLeft']
-const box = new THREE.BoxGeometry()
-const paint = new THREE.MeshLambertMaterial()
+const box = new THREE.BoxGeometry().toNonIndexed()
 
-// One instanced draw per moving joint instead of a draw per voxel.
-function model (entity, form) {
+// Bake local cuboids into one ordinary opaque mesh per joint. Face colors live
+// in the same buffer layout for every form, independent of instance attributes,
+// world lighting, sky fog, texture atlases or adjacent entities' materials.
+function joint (parts, x, y, z) {
+  const points = [], colors = []
+  const { position, normal } = box.attributes
+  for (const part of parts) {
+    const c = new THREE.Color('#' + part.color)
+    for (let i = 0; i < position.count; i++) {
+      points.push(position.getX(i) * part.width + part.x - x,
+        position.getY(i) * part.height + part.y - y, position.getZ(i) * part.depth + part.z - z)
+      const light = .76 + normal.getY(i) * .24 - normal.getX(i) * .14 - normal.getZ(i) * .07
+      colors.push(c.r * light, c.g * light, c.b * light)
+    }
+  }
+  const geometry = new THREE.BufferGeometry()
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(points, 3))
+  geometry.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+  geometry.computeVertexNormals()
+  geometry.computeBoundingSphere()
+  const mesh = new THREE.Mesh(geometry, new THREE.MeshBasicMaterial({
+    vertexColors: true, fog: false, toneMapped: false, transparent: false,
+    depthTest: true, depthWrite: true, side: THREE.DoubleSide
+  }))
+  mesh.position.set(x, y, z)
+  return mesh
+}
+
+export function model (entity, form) {
   const root = new THREE.Group()
   const joints = new Map()
   const parts = sculpture(form)
   for (const name of new Set(parts.map(p => p.joint))) {
     const group = parts.filter(p => p.joint === name)
-    const mesh = new THREE.InstancedMesh(box, paint, group.length)
     const x = name === 'left' ? -3 : name === 'right' ? 3 : 0
     const y = name === 'body' ? 0 : 6
     const z = name === 'tail' ? 5 : 0
-    mesh.position.set(x, y, z)
-    group.forEach((p, i) => {
-      mesh.setMatrixAt(i, new THREE.Matrix4().makeScale(p.width, p.height, p.depth).setPosition(p.x - x, p.y - y, p.z - z))
-      mesh.setColorAt(i, new THREE.Color('#' + p.color))
-    })
-    mesh.computeBoundingSphere()
+    const mesh = joint(group, x, y, z)
     root.add(mesh)
     joints.set(name, mesh)
   }
@@ -60,12 +81,15 @@ function model (entity, form) {
     dispose () {
       root.removeFromParent()
       if (original) original.visible = visible
-      for (const mesh of joints.values()) mesh.dispose()
+      for (const mesh of joints.values()) {
+        mesh.geometry.dispose()
+        mesh.material.dispose()
+      }
     }
   }
 }
 
-export function attachSwamp (bot, playing, getWorld) {
+export function attachSwamp (bot, playing, getWorld, modals) {
   const client = bot._client
   const models = new Map()
   let rows = new Map()
@@ -74,6 +98,7 @@ export function attachSwamp (bot, playing, getWorld) {
   const send = bytes => {
     if (client.state === 'play') client.write('custom_payload', { channel, data: Buffer.from(bytes) })
   }
+  let focus, boost, label, book, sound
   const steer = () => {
     if (!mounted || !bot.entity) return
     const yaw = Math.round((Math.PI - bot.entity.yaw) * 32768 / Math.PI)
@@ -81,6 +106,12 @@ export function attachSwamp (bot, playing, getWorld) {
   }
   function key (e) {
     const down = e.type === 'keydown'
+    if (book?.open && down && ['KeyP', 'Escape'].includes(e.code)) {
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      if (!e.repeat) book.close()
+      return
+    }
     if (e.code === 'F3') f3 = down
     const bit = controls.indexOf(e.code)
     if (!down && bit >= 0) keys &= ~(1 << bit)
@@ -92,7 +123,7 @@ export function attachSwamp (bot, playing, getWorld) {
     if (down && e.code === 'KeyP' && !f3 && !e.metaKey && !e.ctrlKey && !e.altKey) {
       e.preventDefault()
       e.stopImmediatePropagation()
-      if (!e.repeat) send([1])
+      if (!e.repeat) send([6])
     }
     if (mounted && down && e.code === 'KeyR' && !e.repeat) {
       e.preventDefault()
@@ -130,19 +161,25 @@ export function attachSwamp (bot, playing, getWorld) {
   }
   function refresh () {
     steer()
+    book?.sync()
     hud.hidden = !playing() || document.hidden
+    label.hidden = true
     if (hud.hidden) { keys = 0; return }
-    const target = bot.entityAtCursor?.(24) ?? bot.mouse?.getCachedRaycastEntity?.()
-    const found = rows.get(target?.id)
+    const target = aiming || focus == null ? bot.entityAtCursor?.(24) ?? bot.mouse?.getCachedRaycastEntity?.() : null
+    const found = rows.get(focus ?? target?.id)
     const pet = rows.get(mine)
     const lines = [habitat + '   •   P  ' + count + '/3']
-    if (pet) lines.push(pet.form.name + '   ' + pet.hp + '/' + pet.form.hp + ' HP' +
+    if (boost) lines.push('2× catch   •   ' + boost + 's')
+    if (pet) lines.push(pet.form.name + '  Lv ' + pet.level + '   ' + pet.hp + '/' + pet.form.hp + ' HP' +
       (pet.rest ? '   ' + Math.ceil(pet.rest / 20) + 's' : ''))
-    if (aiming) lines.push('◎  ' + (found?.form.name ?? target?.username ?? target?.name ?? 'Aim at a target') + '   •   Click to attack')
+    if (found) {
+      label.hidden = false
+      label.textContent = found.form.name + '  •  Lv ' + found.level + '  •  ' + found.hp + '/' + found.form.hp + ' HP'
+    }
+    if (aiming) lines.push('◎ ' + (pet?.move ?? 'Aim') + ' → ' + (found?.form.name ?? target?.username ?? target?.name ?? 'Click target'))
     else if (mounted) lines.push('WASD   •   R aim   •   Shift exit' + (pet?.form.motion === 'soar' ? '\nSpace rise   •   Ctrl dive' : pet?.form.motion === 'land' ? '\nSpace jump' : ''))
-    else if (found && found !== pet) lines.push(found.form.name + '   ' + found.hp + '/' + found.form.hp + ' HP\n' +
-      (found.wild ? 'Wild   •   ' + ({ shy: 'Passive', guard: 'Defensive', hunt: 'Predator' })[found.form.mood] : 'Companion'))
-    else if (found) lines.push('Click to aim   •   ' + found.form.move)
+    else if (found && found !== pet) lines.push(found.wild ? 'Wild   •   ' + ({ shy: 'Passive', guard: 'Defensive', hunt: 'Predator' })[found.form.mood] : 'Companion')
+    else if (found) lines.push('Click to aim   •   ' + found.move)
     hud.style.borderLeftColor = aiming ? '#ffbd59' : '#83e6b1'
     hud.textContent = lines.join('\n')
   }
@@ -151,6 +188,9 @@ export function attachSwamp (bot, playing, getWorld) {
     cancelAnimationFrame(loop)
     for (const m of models.values()) m.dispose()
     models.clear()
+    book?.close()
+    sound?.dispose()
+    label?.remove()
     hud?.remove()
     hud = undefined
     window.removeEventListener('keydown', key, true)
@@ -163,12 +203,19 @@ export function attachSwamp (bot, playing, getWorld) {
   client.once('login', () => client.writeChannel?.('minecraft:register', [channel]))
   client.once('end', detach)
   client.on('custom_payload', packet => {
-    if (packet.channel !== channel || !packet.data || packet.data.length > 16384) return
+    if (packet.channel !== channel || !packet.data || packet.data.length > 32766) return
     const [header, ...list] = Buffer.from(packet.data).toString().split('\n')
+    if (header === '!book') {
+      if (hud && (playing() || book.open)) book.show(list)
+      return
+    }
+    if (header.startsWith('!')) return sound?.play(header)
     const fields = header.split('|')
-    if (fields.length !== 5 || list.length > 96) return
+    if (![5, 7].includes(fields.length) || list.length > 96) return
     last = performance.now()
     habitat = fields[0]
+    focus = fields.length === 7 ? Number(fields[5]) : undefined
+    boost = Number(fields[6]) || 0
     mine = Number(fields[1])
     aiming = fields[2] === '1'
     mounted = fields[3] === '1'
@@ -176,13 +223,18 @@ export function attachSwamp (bot, playing, getWorld) {
     count = Number(fields[4])
     rows = new Map()
     for (const line of list) {
-      const [id, species, hp, wild, attack, rest] = line.split('|')
-      if (Object.hasOwn(forms, species)) rows.set(+id, { form: forms[species], hp: +hp, wild: wild === '1', attacking: attack === '1', rest: +rest })
+      const [id, species, hp, wild, attack, rest, level, move] = line.split('|')
+      if (Object.hasOwn(forms, species)) rows.set(+id, { form: forms[species], hp: +hp, wild: wild === '1', attacking: attack === '1', rest: +rest, level: +level || 5, move: move || forms[species].move })
     }
     if (hud) return
     hud = document.createElement('div')
     hud.style.cssText = 'position:fixed;left:12px;top:13%;z-index:28;pointer-events:none;white-space:pre-line;background:#071d20df;color:#fff;border-left:3px solid #83e6b1;padding:8px 12px;border-radius:3px;font:600 clamp(11px,1vw,15px)/1.55 monospace'
-    document.body.append(hud)
+    label = document.createElement('div')
+    label.hidden = true
+    label.style.cssText = 'position:fixed;left:50%;top:calc(50% - 62px);transform:translateX(-50%);padding:6px 10px;border-radius:4px;background:#081c20eb;color:#fff4cc;font:bold 14px monospace;pointer-events:none;white-space:nowrap;z-index:28'
+    document.body.append(hud, label)
+    book = journalUI(modals, send, () => mounted)
+    sound = music()
     window.addEventListener('keydown', key, true)
     window.addEventListener('keyup', key, true)
     window.addEventListener('mousedown', click, true)

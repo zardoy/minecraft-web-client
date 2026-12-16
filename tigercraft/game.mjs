@@ -89,6 +89,7 @@ app.use((req,res,next)=>{
   }
   if(req.path==='/seat')return res.json({username:g.username})
   // The multiplayer build has no optional sound download.
+  if(req.path==='/swamp-forms.png')return res.sendFile('assets/Great-Swamp-Forms.png',{root:process.cwd()})
   if(req.path==='/sounds.js')return res.type('js').send('// Silent classroom profile')
   if(!/^\/[a-zA-Z0-9_./@-]*$/.test(req.path)||/\.map$|\.html$/i.test(req.path))return res.sendStatus(404)
   next()

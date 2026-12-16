@@ -705,7 +705,7 @@ export async function connect (connectOptions: ConnectOptions) {
     window.bot = bot
     if (process.env.TIGERCRAFT_MULTIPLAYER === 'true' && !singleplayer && !localReplaySession && !p2pMultiplayer) {
       attachWrestling(bot._client, () => isGameActive(true), poseController(bot, appViewer, () => (globalThis as any).world))
-      attachSwamp(bot, () => isGameActive(true), () => (globalThis as any).world)
+      attachSwamp(bot, () => isGameActive(true), () => (globalThis as any).world, { showModal, hideModal, activeModalStack })
     }
     if (connectOptions.viewerWsConnect) {
       void onBotCreatedViewerHandler()

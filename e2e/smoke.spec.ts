@@ -1,4 +1,5 @@
 import { test } from '@playwright/test'
+import { verifySwamp } from '../tigercraft/swamp-browser.mjs'
 import { openApp, waitForWorld } from './shared'
 
 test('Loads & renders singleplayer', async ({ page }) => {
@@ -16,4 +17,8 @@ test('Loads & renders zip world', async ({ page }) => {
   await page.getByText('superflat.zip (zip)').waitFor()
   await page.getByRole('button', { name: 'Play', exact: true }).click()
   await waitForWorld(page)
+})
+
+test('Great Swamp renders opaque creatures and a usable journal', async ({ page }) => {
+  await verifySwamp(page)
 })
