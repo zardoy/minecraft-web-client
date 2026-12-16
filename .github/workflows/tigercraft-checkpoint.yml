@@ -2,6 +2,8 @@ name: TigerCraft checkpoint
 on:
   push:
     branches: [tigercraft]
+  pull_request:
+    branches: [tigercraft]
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,7 +22,6 @@ jobs:
           bash -n startup.sh
           bash -n tigercraft/check-client.sh
           bash -n tigercraft/build-client.sh
-          bash startup.sh --test
   protocol:
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -35,4 +36,6 @@ jobs:
         with:
           version: 10.32.1
       - run: pnpm install --frozen-lockfile
+      - run: bash startup.sh --test
       - run: node tigercraft/check-protocol.mjs
+      - run: bash tigercraft/build-lab.sh
