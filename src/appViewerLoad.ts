@@ -1,5 +1,5 @@
 import { subscribeKey } from 'valtio/utils'
-import { createGraphicsBackendSingleThread, createGraphicsBackendOffThread } from 'minecraft-renderer/src'
+import { createGraphicsBackendSingleThread, createGraphicsBackendOffThread, createGraphicsBackendAuto, createGraphicsBackendWebGPU } from 'minecraft-renderer/src'
 import { beforeRenderFrame } from './beforeRenderFrame'
 import { options } from './optionsStorage'
 import { appViewer, modalStackUpdateChecks } from './appViewer'
@@ -7,7 +7,10 @@ import { miscUiState } from './globalState'
 import { watchOptionsAfterViewerInit } from './watchOptions'
 import { showNotification } from './react/NotificationProvider'
 
+// the first one is the default ('auto' option): WebGPU where the browser has it, three.js/WebGL otherwise
 export const appGraphicBackends = [
+  createGraphicsBackendAuto,
+  createGraphicsBackendWebGPU,
   createGraphicsBackendSingleThread,
   createGraphicsBackendOffThread,
 ]

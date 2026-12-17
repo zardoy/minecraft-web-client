@@ -368,6 +368,12 @@ const appConfig = defineConfig({
                             html = html.replace('favicon.png', `data:image/png;base64,${resizedImage}`)
                             html = html.replace('src="./loading-bg.jpg"', `src="data:image/png;base64,${fs.readFileSync('./assets/loading-bg.jpg', 'base64')}"`)
                             html += '<script id="mesher-worker-code">' + fs.readFileSync('./dist/mesher.js', 'utf8') + '</script>'
+                            // the other workers the renderer starts by name (initMesherWorker reads `<name>-worker-code`): without them the wasm mesher and the
+                            // light engine silently ran the legacy mesher's code. The wasm binary goes in as base64, the workers get it as a data: URL.
+                            for (const worker of ['mesherWasm', 'lightOwnerWorker']) {
+                                html += `<script id="${worker}-worker-code">` + fs.readFileSync(`./dist/${worker}.js`, 'utf8') + '</script>'
+                            }
+                            html += `<script type="application/json" id="mesher-wasm">"${fs.readFileSync('./dist/wasm_mesher_bg.wasm', 'base64')}"</script>`
                             // basic sounds (hurt, steps, place / break, one music track), read by src/sounds/embeddedSounds.ts
                             const embeddedSounds = await buildEmbeddedSounds()
                             if (embeddedSounds) html += `<script type="application/json" id="embedded-sounds">${embeddedSounds}</script>`
