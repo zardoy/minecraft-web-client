@@ -52,9 +52,9 @@ export const compressSingleFile = (html) => {
     out += html.slice(last, s.start)
     last = s.end
     const gz = zlib.gzipSync(Buffer.from(s.content, 'utf8'), { level: 9 }).toString('base64')
-    // scripts that the app reads through textContent (the mesher worker code) stay elements, but are never executed
-    const asText = /\bid="mesher-worker-code"/.test(s.attrs)
-    out += `<script type="text/plain" data-gz="${asText ? 'text' : 'script'}"${asText ? ' id="mesher-worker-code"' : ''}>${gz}</script>`
+    // scripts that the app reads through textContent (the worker code) stay elements, but are never executed
+    const textId = /\bid="([\w-]+-worker-code)"/.exec(s.attrs)?.[1]
+    out += `<script type="text/plain" data-gz="${textId ? 'text' : 'script'}"${textId ? ` id="${textId}"` : ''}>${gz}</script>`
   }
   // after the last blob: the loader collects every blob that is already parsed when it runs
   out += `<script>${loader}</script>`
