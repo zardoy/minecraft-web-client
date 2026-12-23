@@ -23,6 +23,7 @@ import supportedVersions from './src/supportedVersions.mjs'
 import { startWsServer } from './scripts/wsServer'
 import { applyWatermarkPackagesToConfig } from './scripts/watermarkLockfilePins'
 import { copyMesherArtifacts } from './scripts/copyMesherWorkers'
+import { buildWorldgenWorker } from './scripts/buildWorldgenWorker'
 
 const SINGLE_FILE_BUILD = process.env.SINGLE_FILE_BUILD === 'true'
 /** smaller single file build (`pnpm build-single-file-slim`): clipped Minecraft versions, only the structures of SLIM_STRUCTURES (no villages, ...) in the bundled worldgen data, no voice chat, no polyfills */
@@ -373,6 +374,8 @@ const appConfig = defineConfig({
                             for (const worker of ['mesherWasm', 'lightOwnerWorker']) {
                                 html += `<script id="${worker}-worker-code">` + fs.readFileSync(`./dist/${worker}.js`, 'utf8') + '</script>'
                             }
+                            // the world generator: without its worker every new chunk blocked the main thread for 100-600 ms
+                            if (!SLIM_BUILD) html += `<script id="worldgen-worker-code">${await buildWorldgenWorker()}</script>`
                             html += `<script type="application/json" id="mesher-wasm">"${fs.readFileSync('./dist/wasm_mesher_bg.wasm', 'base64')}"</script>`
                             // basic sounds (hurt, steps, place / break, one music track), read by src/sounds/embeddedSounds.ts
                             const embeddedSounds = await buildEmbeddedSounds()
