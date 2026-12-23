@@ -657,7 +657,7 @@ export const settingsTabs: SettingsTab[] = [
     items: [
       { section: 'VR', anchor: 'VR' },
       custom('VR note', () => <div className={schemeStyles.note}>{translate('Play in VR from the browser of your headset (WebXR).')}</div>),
-      { option: 'vrSupport', tooltip: 'Only offers VR: shows a button to enter it when a headset is available. It does not switch VR on by itself.' },
+      { option: 'vrSupport', tooltip: 'Only offers VR: shows a button to enter it when a headset is available. It does not switch VR on by itself. Needs a WebGL renderer: Auto picks one in headset browsers, on a PC with a headset choose it under Graphics.' },
       { option: 'vrPageGameRendering', text: 'Page Game Rendering', tooltip: 'Wether to continue rendering page even when vr is active.' },
     ],
   },
