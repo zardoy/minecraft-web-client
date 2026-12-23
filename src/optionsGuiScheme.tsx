@@ -3,6 +3,7 @@ import { useSnapshot } from 'valtio'
 import { versionToNumber } from 'mc-assets/dist/utils'
 import { openURL } from 'minecraft-renderer/src/lib/simpleUtils'
 import { detectGpuRenderer, isWeakMobileGpu } from 'minecraft-renderer/src/graphicsBackend/gpuTier'
+import { getAutoBackendChoice } from 'minecraft-renderer/src'
 import Logo from 'minecraft-renderer/logo.webp'
 import {
   RENDERER_EFFECT_OPTION_KEYS,
@@ -271,11 +272,20 @@ const FrameLimitRow = () => {
   </SettingRow>
 }
 
+/** what Auto resolved to on this device, once it ran: the chosen backend and why */
+const describeAutoChoice = () => {
+  const choice = getAutoBackendChoice()
+  if (!choice) return ''
+  const chosen = appGraphicBackends.find(b => b.id === choice.backend)?.displayName ?? choice.backend
+  return choice.backend === 'webgpu' ? ` Now: ${chosen}.` : ` Now: ${chosen} (${choice.reason}).`
+}
+
 const BackendRow = () => {
   const { activeRenderer } = useSnapshot(options)
   const { name, id } = useMemo(() => getCurrentGraphicsBackend(), [activeRenderer])
   const choices = appGraphicBackends.map(backend => [backend.id, backend.displayName ?? backend.id] as [string, string])
-  return <SettingRow label='Graphics Backend' description={appGraphicBackends.find(b => b.id === id)?.description || `Draws the world: ${name}`}>
+  const description = appGraphicBackends.find(b => b.id === id)?.description || `Draws the world: ${name}`
+  return <SettingRow label='Graphics Backend' description={id === 'auto' ? description + describeAutoChoice() : description}>
     <ChoicePicker
       title='Change Renderer (Builtin Graphics Backends)'
       choices={choices}
@@ -452,6 +462,7 @@ export const settingsTabs: SettingsTab[] = [
     items: [
       custom('Graphics powered by', () => <PoweredByRow />, 'three.js renderer engine'),
       { section: 'Quality', anchor: 'render' },
+      custom('Graphics Backend', () => <BackendRow />, 'renderer webgpu webgl three.js blocking offscreen worker'),
       { option: 'renderDebug', text: 'Debug Overlay', tooltip: 'Frame rate and renderer numbers in the corner.' },
       custom('Frame Limit', () => <FrameLimitRow />, 'fps vsync'),
       { option: 'backgroundRendering', text: 'Background FPS Limit', tooltip: 'Frame rate while the tab is not focused. "No" keeps the full rate.' },
@@ -466,7 +477,6 @@ export const settingsTabs: SettingsTab[] = [
       { option: 'chunkFadeMs' },
       { option: 'cloudsRendering' },
       { option: 'starfieldRendering' },
-      { option: 'renderEntities' },
       { option: 'renderEars', text: 'Deadmau5 Ears', tooltip: 'Render ears for all players whose skin has them. Turn it off if some skins show ears that should not be there (skins made for other games draw that part of the texture wrong).' },
       { section: 'Menu' },
       { option: 'menuBackgroundMode', text: 'Menu Background' },
@@ -475,8 +485,8 @@ export const settingsTabs: SettingsTab[] = [
       { section: 'Performance', anchor: 'renderer-advanced' },
       { option: 'rendererWorldPerformance', text: 'World Performance', requiresRestartWhenInGame: true },
       { option: 'rendererSmartCull' },
+      { option: 'renderEntities' },
       { option: 'keepChunksDistance', max: 5, unit: '', text: 'Keep Chunks Distance', tooltip: 'Additional distance to keep the chunks loading before unloading them by marking them as too far' },
-      custom('Graphics Backend', () => <BackendRow />, 'renderer three.js'),
       { section: 'Lighting' },
       { option: 'dayCycleAndLighting', text: 'Day Cycle' },
       { option: 'newVersionsLighting' },
