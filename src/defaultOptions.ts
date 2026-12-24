@@ -240,6 +240,7 @@ export const optionsMeta: Partial<Record<keyof typeof defaultOptions, OptionMeta
     possibleValues: [
       ['auto', 'Auto (WebGPU, else WebGL Blocking)'],
       ['webgpu', 'WebGPU Blocking'],
+      ['webgpu-off-thread', 'WebGPU Offscreen (experimental)'],
       ['threejs', 'WebGL Blocking'],
       ['threejs-off-thread', 'WebGL Offscreen (experimental)'],
     ]
