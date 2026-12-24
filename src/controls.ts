@@ -1034,7 +1034,8 @@ const selectItem = async () => {
   }
   if (bot.game.gameMode !== 'creative') {
     // only creative gives new items, otherwise swap the owned one into the hand
-    if (ownedSlots.length) await bot.clickWindow(ownedSlots[0], bot.quickBarSlot, 2)
+    // (the slot numbers are the inventory's, an open chest has others)
+    if (ownedSlots.length && !bot.currentWindow) await bot.clickWindow(ownedSlots[0], bot.quickBarSlot, 2)
     return
   }
   await bot.creative.setInventorySlot(hotbarStart + bot.quickBarSlot, item)
