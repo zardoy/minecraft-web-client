@@ -4,6 +4,9 @@ import { displayHintsState } from './react/GlobalOverlayHints'
 import { notificationProxy, showNotification } from './react/NotificationProvider'
 import { packetsReplayState } from './react/state/packetsReplayState'
 
+/** the page can enter fullscreen (Android and desktop yes, many iOS browsers and blocked iframes no) */
+export const canFullscreen = () => document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function'
+
 export const goFullscreen = async (doToggle = false) => {
   if (!document.fullscreenElement) {
     // todo display a message or repeat?
