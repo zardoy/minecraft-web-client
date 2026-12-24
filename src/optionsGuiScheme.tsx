@@ -13,7 +13,7 @@ import {
 import { gameAdditionalState, miscUiState, showModal } from './globalState'
 import { AppOptions, options } from './optionsStorage'
 import { showResetSettingsModal } from './react/AllSettingsEditor'
-import { getScreenRefreshRate } from './utils'
+import { canFullscreen, getScreenRefreshRate } from './utils'
 import { setLoadingScreenStatus } from './appStatus'
 import { openFilePicker, resetLocalStorage } from './browserfs'
 import { completeResourcepackPackInstall, getResourcePackNames, resourcepackReload, resourcePackState, uninstallResourcePack } from './resourcePack'
@@ -400,8 +400,6 @@ const isTouchDevice = () => matchMedia('(pointer: coarse)').matches
 const isDesktopPointer = () => !isTouchDevice()
 /** Maximum turns on shadows and full-screen passes a weak GPU cannot afford, so Quick does not offer the switch. */
 const showQuickVisualPreset = () => !isWeakMobileGpu(detectGpuRenderer())
-/** the page can enter fullscreen (Android and desktop yes, many iOS browsers and blocked iframes no) */
-const canFullscreen = () => document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function'
 
 export const settingsTabs: SettingsTab[] = [
   {
