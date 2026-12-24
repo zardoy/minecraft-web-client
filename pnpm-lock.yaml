@@ -126,8 +126,8 @@ importers:
         specifier: ^10.0.12
         version: 10.1.6
       flying-squid:
-        specifier: npm:@zardoy/flying-squid@^0.0.146
-        version: '@zardoy/flying-squid@0.0.146(encoding@0.1.13)'
+        specifier: npm:@zardoy/flying-squid@^0.0.147
+        version: '@zardoy/flying-squid@0.0.147(encoding@0.1.13)'
       framer-motion:
         specifier: ^12.9.2
         version: 12.9.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3208,8 +3208,8 @@ packages:
     resolution: {integrity: sha512-6xm38yGVIa6mKm/DUCF2zFFJhERh/QWp1ufm4cNUvxsONBmfPg8uZ9pZBdOmF6qFGr/HlT6ABBkCSx/dlEtvWg==}
     engines: {node: '>=12 <14 || 14.2 - 14.9 || >14.10.0'}
 
-  '@zardoy/flying-squid@0.0.146':
-    resolution: {integrity: sha512-FLAaMWbFWu7XQj91wfh3GcfwrSMRT6E+pE53shugoy4/R5O2i2Y2xTWBGDc2gbQbJML44vL4XJwH4D369t6czw==}
+  '@zardoy/flying-squid@0.0.147':
+    resolution: {integrity: sha512-jTDn4oUlB2wwetxmuNrZOSUylgEseA58gp+3l/T1S9psnyCTVHkcEYbDMEKt57F6s5ommF0+b83rZjxuHSo3aQ==}
     engines: {node: '>=8'}
     hasBin: true
 
@@ -11447,7 +11447,7 @@ snapshots:
       '@types/emscripten': 1.40.0
       tslib: 1.14.1
 
-  '@zardoy/flying-squid@0.0.146(encoding@0.1.13)':
+  '@zardoy/flying-squid@0.0.147(encoding@0.1.13)':
     dependencies:
       '@tootallnate/once': 2.0.0
       chalk: 5.4.1
