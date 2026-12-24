@@ -158,8 +158,15 @@
   top: 100%;
   left: 0;
   z-index: 1;
+  max-width: 100%;
   font-size: 6px;
+  line-height: 1;
   white-space: nowrap;
+}
+
+.embedded .matched-bind-warning > :last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .embeddedHeader {

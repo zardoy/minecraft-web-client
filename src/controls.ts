@@ -140,6 +140,16 @@ onControInit()
 
 updateBinds(customKeymaps)
 
+// A key pressed in a screen can move the focus into an input (type to search), and contro skips events of inputs:
+// without its release the key would stay pressed and its next press would do nothing.
+document.addEventListener('keyup', e => {
+  const target = e.composedPath()[0] as HTMLElement
+  if (!['input', 'select', 'textarea'].includes(target.tagName?.toLowerCase())) return
+  for (const code of [e.code, e.code.replace(/(Left|Right)$/, '')]) {
+    if (contro.pressedKeys.has(code as any)) contro.pressedKeyOrButtonChanged({ code: code as any }, false)
+  }
+})
+
 const updateDoPreventDefault = () => {
   controlOptions.preventDefault = miscUiState.gameLoaded && !activeModalStack.length
 }
