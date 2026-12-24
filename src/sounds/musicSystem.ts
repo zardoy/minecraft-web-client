@@ -5,7 +5,7 @@ class MusicSystem {
   private currentMusic: string | null = null
 
   async playMusic (url: string, musicVolume = 1) {
-    if (!options.enableMusic || this.currentMusic || options.musicVolume === 0) return
+    if (this.currentMusic || options.musicVolume === 0) return
 
     try {
       const { onEnded } = await loadOrPlaySound(url, musicVolume, 5000, undefined, true) ?? {}

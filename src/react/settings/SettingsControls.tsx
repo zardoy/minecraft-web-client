@@ -349,7 +349,7 @@ export const OptionRow = ({ item }: { item: OptionItem }) => {
       const unit = item.unit ?? meta?.unit ?? '%'
       control = <SliderControl
         data-setting={item.option}
-        value={item.valueOverride ?? (value as number)}
+        value={value as number}
         min={min}
         max={max}
         unit={item.valueText ? '' : unit}
