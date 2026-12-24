@@ -1,4 +1,4 @@
-import { resetStateAfterDisconnect } from './browserfs'
+import { resetStateAfterDisconnect } from './fileSystem'
 import type { ConnectOptions } from './connect'
 import { hideModal, activeModalStack, showModal, miscUiState } from './globalState'
 import { appStatusState, resetAppStatusState } from './react/AppStatusProvider'

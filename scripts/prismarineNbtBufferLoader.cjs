@@ -1,5 +1,5 @@
 /**
- * BrowserFS hands NBT a Uint8Array. prismarine-nbt only accepts its own Buffer
+ * The fs (ZenFS) can hand NBT a Uint8Array. prismarine-nbt only accepts its own Buffer
  * or an ArrayBuffer, so `instanceof Buffer` fails when the view comes from another copy.
  */
 module.exports = function (source) {

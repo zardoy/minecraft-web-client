@@ -62,8 +62,8 @@
     "@zardoy/utils": "^0.0.11",
     "@zenfs/archives": "^1.5.0",
     "@zenfs/core": "^2.9.0",
+    "@zenfs/dom": "^1.2.14",
     "adm-zip": "^0.5.12",
-    "browserfs": "github:zardoy/browserfs#build",
     "change-case": "^5.1.2",
     "classnames": "^2.5.1",
     "compression": "^1.7.4",
@@ -80,6 +80,7 @@
     "fs-extra": "^11.1.1",
     "glob": "^10.4.5",
     "jszip": "^3.10.1",
+    "kerium": "^1.5.0",
     "lil-gui": "^0.21.0",
     "livekit-client": "^2.22.0",
     "lodash-es": "^4.17.21",
@@ -210,11 +211,6 @@
       "prismarine-chunk": "github:zardoy/prismarine-chunk#master",
       "prismarine-item": "latest",
       "valtio": "1.13.2"
-    },
-    "updateConfig": {
-      "ignoreDependencies": [
-        "browserfs"
-      ]
     },
     "patchedDependencies": {
       "pixelarticons@1.8.1": "patches/pixelarticons@1.8.1.patch",
