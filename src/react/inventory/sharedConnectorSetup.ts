@@ -152,7 +152,11 @@ export function buildItemMapper (version: string) {
     try {
       const slot = new PrismarineItem(raw.type, raw.count, raw.metadata ?? 0) as Item & RenderItem
       if (raw.nbt) (slot as any).nbt = raw.nbt
-      if (raw.components) (slot as any).components = raw.components
+      if (raw.components) {
+        (slot as any).components = raw.components
+        // durability and enchantments are read from the map
+        ;(slot as any).componentMap = new Map(raw.components.map(component => [component.type, component]))
+      }
 
       const { texture, blockTexture } = resolveItemTextures({
         name: slot.name,

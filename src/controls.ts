@@ -1015,7 +1015,19 @@ const selectItem = async () => {
   if (!itemId) return
   const Item = require('prismarine-item')(bot.version)
   const item = new Item(itemId, 1, 0)
-  await bot.creative.setInventorySlot(bot.inventory.hotbarStart + bot.quickBarSlot, item)
+  const { hotbarStart, inventoryStart, inventoryEnd } = bot.inventory
+  const ownedSlots = bot.inventory.slots.flatMap((slotItem, slot) => (slotItem?.type === itemId && slot >= inventoryStart && slot < inventoryEnd ? [slot] : []))
+  const inHotbar = ownedSlots.find(slot => slot >= hotbarStart)
+  if (inHotbar !== undefined) {
+    bot.setQuickBarSlot(inHotbar - hotbarStart)
+    return
+  }
+  if (bot.game.gameMode !== 'creative') {
+    // only creative gives new items, otherwise swap the owned one into the hand
+    if (ownedSlots.length) await bot.clickWindow(ownedSlots[0], bot.quickBarSlot, 2)
+    return
+  }
+  await bot.creative.setInventorySlot(hotbarStart + bot.quickBarSlot, item)
   bot.updateHeldItem()
 }
 
