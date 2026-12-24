@@ -38,22 +38,24 @@ const hasFfmpeg = () => {
   }
 }
 
-/** the CDN copy of a file on raw.githubusercontent.com, which answers 429 to busy addresses (CI runners share theirs) */
+/** the CDN copy of a raw file on GitHub, which answers 429 to busy addresses (CI runners share theirs) */
 const mirrorOf = (url) => {
-  const [, owner, repo, branch, file] = /^https:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/([^/]+)\/(.+)$/.exec(url) ?? []
+  const [, owner, repo, branch, file] = /^https:\/\/(?:raw\.githubusercontent\.com\/([^/]+)\/([^/]+)|github\.com\/([^/]+)\/([^/]+)\/raw)\/([^/]+)\/(.+)$/.exec(url)?.filter(part => part !== undefined) ?? []
   return file && `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${file}`
 }
 
 const download = async (url) => {
-  const sources = [url, mirrorOf(url)].filter(Boolean)
+  let sources = [url, mirrorOf(url)].filter(Boolean)
   let problem
-  for (let attempt = 0; attempt < 4; attempt++) {
+  for (let attempt = 0; attempt < 4 && sources.length > 0; attempt++) {
     if (attempt) await new Promise(resolve => { setTimeout(resolve, 1000 * 2 ** attempt) })
     for (const source of sources) {
       try {
         const res = await fetch(source)
         if (res.ok) return Buffer.from(await res.arrayBuffer())
         problem = `${res.status} from ${source}`
+        // a missing file stays missing, only a busy or broken server is asked again
+        if (res.status < 500 && ![408, 429].includes(res.status)) sources = sources.filter(other => other !== source)
       } catch (err) {
         problem = `${err.message} from ${source}`
       }
