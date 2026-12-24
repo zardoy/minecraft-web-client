@@ -38,13 +38,38 @@ const hasFfmpeg = () => {
   }
 }
 
+/** the CDN copy of a raw file on GitHub, which answers 429 to busy addresses (CI runners share theirs) */
+const mirrorOf = (url) => {
+  const [, owner, repo, branch, file] = /^https:\/\/(?:raw\.githubusercontent\.com\/([^/]+)\/([^/]+)|github\.com\/([^/]+)\/([^/]+)\/raw)\/([^/]+)\/(.+)$/.exec(url)?.filter(part => part !== undefined) ?? []
+  return file && `https://cdn.jsdelivr.net/gh/${owner}/${repo}@${branch}/${file}`
+}
+
+const download = async (url) => {
+  let sources = [url, mirrorOf(url)].filter(Boolean)
+  let problem
+  for (let attempt = 0; attempt < 4 && sources.length > 0; attempt++) {
+    if (attempt) await new Promise(resolve => { setTimeout(resolve, 1000 * 2 ** attempt) })
+    for (const source of sources) {
+      try {
+        const res = await fetch(source)
+        if (res.ok) return Buffer.from(await res.arrayBuffer())
+        problem = `${res.status} from ${source}`
+        // a missing file stays missing, only a busy or broken server is asked again
+        if (res.status < 500 && ![408, 429].includes(res.status)) sources = sources.filter(other => other !== source)
+      } catch (err) {
+        problem = `${err.message} from ${source}`
+      }
+    }
+  }
+  throw new Error(`download failed: ${problem}`)
+}
+
 const loadSoundsMap = async () => {
   const file = './generated/sounds.js'
   if (!fs.existsSync(file)) {
-    const res = await fetch(SOUNDS_MAP_URL)
-    if (!res.ok) throw new Error(`sounds map download failed: ${res.status}`)
+    const data = await download(SOUNDS_MAP_URL)
     fs.mkdirSync('./generated', { recursive: true })
-    fs.writeFileSync(file, await res.text(), 'utf8')
+    fs.writeFileSync(file, data)
   }
   const sandbox = {}
   new Function('window', fs.readFileSync(file, 'utf8'))(sandbox)
@@ -57,9 +82,7 @@ const readSource = async (file, baseUrl) => {
     const local = path.join(localDir, 'minecraft/sounds', `${file}.mp3`)
     if (fs.existsSync(local)) return fs.readFileSync(local)
   }
-  const res = await fetch(`${baseUrl.replace(/\/$/, '')}/minecraft/sounds/${file}.mp3`)
-  if (!res.ok) throw new Error(`sound ${file} download failed: ${res.status}`)
-  return Buffer.from(await res.arrayBuffer())
+  return download(`${baseUrl.replace(/\/$/, '')}/minecraft/sounds/${file}.mp3`)
 }
 
 const encode = async (file, baseUrl) => {

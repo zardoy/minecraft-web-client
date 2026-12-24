@@ -1,8 +1,5 @@
 import { proxy, subscribe } from 'valtio'
-
-import { RecipeItem } from 'minecraft-data'
 import { flat } from '@xmcl/text-component'
-import { splitEvery, equals } from 'rambda'
 import PItem, { Item } from 'prismarine-item'
 import { versionToNumber } from 'minecraft-renderer/src/lib/utils'
 import { renderSlot } from 'minecraft-renderer/src/three/renderSlot'
@@ -99,38 +96,6 @@ export const onGameLoad = () => {
     }
   })
 
-  // Workaround: singleplayer player-inventory crafting
-  let skipUpdate = false
-  bot.inventory.on('updateSlot', ((_oldSlot, oldItem, newItem) => {
-    const currentSlot = _oldSlot as number
-    if (!miscUiState.singleplayer || oldItem === newItem || skipUpdate) return
-    const { craftingResultSlot } = bot.inventory
-    if (currentSlot === craftingResultSlot && oldItem && !newItem) {
-      for (let i = 1; i < 5; i++) {
-        const count = bot.inventory.slots[i]?.count
-        if (count && count > 1) {
-          const slot = bot.inventory.slots[i]!
-          slot.count--
-          void bot.creative.setInventorySlot(i, slot)
-        } else {
-          void bot.creative.setInventorySlot(i, null)
-        }
-      }
-      return
-    }
-    if (currentSlot > 4) return
-    const craftingSlots = bot.inventory.slots.slice(1, 5)
-    try {
-      const resultingItem = getResultingRecipe(craftingSlots, 2)
-      skipUpdate = true
-      void bot.creative.setInventorySlot(craftingResultSlot, resultingItem ?? null).then(() => {
-        skipUpdate = false
-      })
-    } catch (err) {
-      console.error(err)
-    }
-  }) as any)
-
   bot.on('windowClose', () => {
     const modal = activeModalStack.at(-1)
     if (modal?.reactType?.startsWith('player_win:')) {
@@ -160,50 +125,6 @@ const getItemName = (slot: Item | RenderItem | null) => {
 
 export const openPlayerInventory = () => {
   showModal({ reactType: 'player_win:player' })
-}
-
-const getResultingRecipe = (slots: Array<Item | null>, gridRows: number) => {
-  const inputSlotsItems = slots.map(blockSlot => blockSlot?.type)
-  let currentShape = splitEvery(gridRows, inputSlotsItems as Array<number | undefined | null>)
-  if (currentShape.length > 1) {
-    // eslint-disable-next-line @typescript-eslint/no-for-in-array
-    for (const slotX in currentShape[0]) {
-      if (currentShape[0][slotX] !== undefined) {
-        for (const [otherY] of Array.from({ length: gridRows }).entries()) {
-          if (currentShape[otherY]?.[slotX] === undefined) {
-            currentShape[otherY]![slotX] = null
-          }
-        }
-      }
-    }
-  }
-  currentShape = currentShape.map(arr => arr.filter(x => x !== undefined)).filter(x => x.length !== 0)
-
-  // eslint-disable-next-line @typescript-eslint/require-array-sort-compare
-  const slotsIngredients = [...inputSlotsItems].sort().filter(item => item !== undefined)
-  type Result = RecipeItem | undefined
-  let shapelessResult: Result
-  let shapeResult: Result
-  outer: for (const [id, recipeVariants] of Object.entries(loadedData.recipes ?? {})) {
-    for (const recipeVariant of recipeVariants) {
-      if ('inShape' in recipeVariant && equals(currentShape, recipeVariant.inShape as number[][])) {
-        shapeResult = recipeVariant.result!
-        break outer
-      }
-      if ('ingredients' in recipeVariant && equals(slotsIngredients, recipeVariant.ingredients?.sort() as number[])) {
-        shapelessResult = recipeVariant.result
-        break outer
-      }
-    }
-  }
-  const result = shapeResult ?? shapelessResult
-  if (!result) return
-  const id = typeof result === 'number' ? result : Array.isArray(result) ? result[0] : (result as any).id
-  if (!id) return
-  const count = (typeof result === 'number' ? undefined : Array.isArray(result) ? result[1] : (result as any).count) ?? 1
-  const metadata = typeof result === 'object' && !Array.isArray(result) ? (result as any).metadata : undefined
-  const item = new PrismarineItem(id as number, count, metadata)
-  return item
 }
 
 const ingredientToItem = (recipeItem) => (recipeItem === null ? null : new PrismarineItem(recipeItem, 1))

@@ -5,6 +5,7 @@ import type { Item } from 'prismarine-item'
 import { renderSlot } from 'minecraft-renderer/src/three/renderSlot'
 import { getItemModelName, getItemNameRaw, RenderItem } from '../../mineflayer/items'
 import { inventoryBundledConfig } from './inventoryTexturesConfig'
+import { readItemComponents } from './itemComponents'
 
 // ----- Atlas sprite extraction (for item textures with resource pack support) -----
 
@@ -152,7 +153,11 @@ export function buildItemMapper (version: string) {
     try {
       const slot = new PrismarineItem(raw.type, raw.count, raw.metadata ?? 0) as Item & RenderItem
       if (raw.nbt) (slot as any).nbt = raw.nbt
-      if (raw.components) (slot as any).components = raw.components
+      if (raw.components) {
+        (slot as any).components = raw.components
+        // the damage is read from the map
+        ;(slot as any).componentMap = new Map(raw.components.map(component => [component.type, component]))
+      }
 
       const { texture, blockTexture } = resolveItemTextures({
         name: slot.name,
@@ -165,17 +170,20 @@ export function buildItemMapper (version: string) {
         ? flat(nameRaw).map((p: any) => (typeof p === 'string' ? p : p.text)).join('')
         : slot.displayName
 
+      const fromComponents = raw.components && readItemComponents(raw.components, loadedData.enchantments)
+      const maxDurability = (fromComponents?.maxDurability ?? slot.maxDurability ?? undefined) as number | undefined
+
       return {
         ...mapped,
         name: slot.name,
         displayName,
         texture,
         blockTexture,
-        durability: (typeof slot.maxDurability === 'number' && typeof slot.durabilityUsed === 'number')
-          ? slot.maxDurability - slot.durabilityUsed
+        durability: (maxDurability !== undefined && typeof slot.durabilityUsed === 'number')
+          ? maxDurability - slot.durabilityUsed
           : undefined,
-        maxDurability: (slot.maxDurability ?? undefined) as number | undefined,
-        enchantments: slot.enchants?.map((e: any) => ({ name: e.name, level: e.lvl })),
+        maxDurability,
+        enchantments: fromComponents?.enchantments ?? slot.enchants?.map((e: any) => ({ name: e.name, level: e.lvl })),
       }
     } catch {
       return mapped
