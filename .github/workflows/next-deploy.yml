@@ -39,6 +39,7 @@ jobs:
         env:
           CONFIG_JSON_SOURCE: BUNDLED
           LOCAL_CONFIG_FILE: config.mcraft-only.json
+          ENABLE_SERVICE_WORKER: 'true'
       # - name: Copy playground files
       #   run: |
       #     mkdir -p .vercel/output/static/playground

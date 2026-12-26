@@ -68,7 +68,7 @@ import defaultServerOptions from './defaultLocalServerOptions'
 import { onAppLoad, resourcepackReload, resourcePackState } from './resourcePack'
 import { ConnectPeerOptions, connectToPeer } from './localServerMultiplayer'
 import CustomChannelClient from './customClient'
-import { registerServiceWorker } from './serviceWorker'
+import { setupServiceWorker } from './serviceWorker'
 import { appStatusState, quickDevReconnect } from './react/AppStatusProvider'
 
 import { fsState } from './loadSave'
@@ -126,8 +126,8 @@ if (isPlayground) {
   void import('minecraft-renderer/src/playground/playground')
 }
 
-void registerServiceWorker().then(() => {
-  mainMenuState.serviceWorkerLoaded = true
+void setupServiceWorker().then(saved => {
+  mainMenuState.savedForOffline = saved
 })
 initCollisionShapes()
 initializePacketsReplay()
