@@ -7,6 +7,7 @@ import { gameAdditionalState, hideCurrentModal, miscUiState } from '../globalSta
 import { options } from '../optionsStorage'
 import { viewerVersionState } from '../viewerConnector'
 import { lastConnectOptions } from '../appStatus'
+import { setChatDraft } from '../tabCrashGuard'
 import { createLoginPromptDebouncer, detectLoginPrompt, isLoginMonitorActive, monitorLoginAttempt, runAuthFlow } from '../core/authModal'
 import { displayClientChat } from '../botUtils'
 import Chat, { Message } from './Chat'
@@ -172,6 +173,7 @@ const ChatProviderBase = () => {
       onSpellCheckEnabledChange={(enabled) => {
         options.chatSpellCheckEnabled = enabled
       }}
+      onDraftChange={setChatDraft}
       getPingComplete={async (value) => {
         const players = Object.keys(bot.players)
         return players.filter(name => (!value || name.toLowerCase().includes(value.toLowerCase())) && name !== bot.username).map(name => `@${name}`)

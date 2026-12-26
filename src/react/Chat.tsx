@@ -91,6 +91,8 @@ type Props = {
   currentPlayerName?: string
   spellCheckEnabled?: boolean
   onSpellCheckEnabledChange?: (enabled: boolean) => void
+  /** the text in the input, '' once the chat is closed */
+  onDraftChange?: (text: string) => void
 }
 
 export const chatInputValueGlobal = proxy({
@@ -113,7 +115,8 @@ const ChatBase = ({
   getPingComplete,
   currentPlayerName,
   spellCheckEnabled = false,
-  onSpellCheckEnabledChange
+  onSpellCheckEnabledChange,
+  onDraftChange
 }: Props) => {
   const playerNameValidated = useMemo(() => {
     if (!/^[\w\d_]+$/i.test(currentPlayerName ?? '')) return ''
@@ -318,6 +321,7 @@ const ChatBase = ({
       return () => {
         window.removeEventListener('keydown', handleKeyDown)
         unsubscribeValtio()
+        onDraftChange?.('')
       }
     }
   }, [opened])
@@ -349,6 +353,7 @@ const ChatBase = ({
 
   const onMainInputChange = () => {
     const inputValue = chatInput.current.value
+    onDraftChange?.(inputValue)
     const match = /^\/(login|register|changepassword|unregister)( |$)/i.exec(inputValue)
     setAutoFillHint(match ? (match[1].toLowerCase() as 'login' | 'register' | 'changepassword' | 'unregister') : null)
 
