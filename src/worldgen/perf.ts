@@ -16,7 +16,7 @@ interface Cell { cx: number, cz: number, state: 'pending' | 'running' | 'done' |
 
 const STAGE_COLORS: Record<string, string> = { biomes: '#7aa2f7', structures: '#bb9af7', noise: '#e0af68', surface: '#9ece6a', carvers: '#f7768e', features: '#2ac3de' }
 const SETTINGS = ['minecraft:overworld', 'minecraft:amplified', 'minecraft:large_biomes', 'minecraft:caves', 'minecraft:floating_islands', 'minecraft:nether', 'minecraft:end']
-const RECIPES = ['', 'mining', 'islands', 'chaos', 'spires', 'swiss', 'drowned', 'canyons', 'upside_down']
+const RECIPES = ['', 'mining', 'islands', 'chaos', 'spires', 'swiss', 'classic', 'drowned', 'canyons', 'upside_down']
 
 const spiral = (r: number): Array<[number, number]> => {
   const out: Array<[number, number]> = []
