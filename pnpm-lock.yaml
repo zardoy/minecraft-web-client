@@ -156,8 +156,8 @@ importers:
         specifier: 3.117.0
         version: 3.117.0
       minecraft-inventory:
-        specifier: ^0.1.49
-        version: 0.1.49(@xmcl/text-component@2.1.3)(mc-assets@0.2.91)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        specifier: ^0.1.54
+        version: 0.1.54(@xmcl/text-component@2.1.3)(mc-assets@0.2.91)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       minecraft-protocol:
         specifier: github:PrismarineJS/node-minecraft-protocol#master
         version: https://codeload.github.com/PrismarineJS/node-minecraft-protocol/tar.gz/dacf62ef40cc559429537a303ac246ee9cede175(patch_hash=09462c5aa19586a0c2b55f33724cda3e415281669f5b11f7d3c8470e9eea7b99)(encoding@0.1.13)
@@ -5786,8 +5786,8 @@ packages:
   minecraft-folder-path@1.2.0:
     resolution: {integrity: sha512-qaUSbKWoOsH9brn0JQuBhxNAzTDMwrOXorwuRxdJKKKDYvZhtml+6GVCUrY5HRiEsieBEjCUnhVpDuQiKsiFaw==}
 
-  minecraft-inventory@0.1.49:
-    resolution: {integrity: sha512-r7JFeIkY4xv/QPinVRYSywkOxn14CkVOft/38Rc6Z0aodOrjXCwbTj1fkXeqJ3sXKle6n3ELyomxVR0wOxDWww==}
+  minecraft-inventory@0.1.54:
+    resolution: {integrity: sha512-nYPB/3BR0rwRkJ+eWWXk385nL5sJl94xYqlC9z7H/C+VwLC9jn/NIU4VgHg/8xz+iF6QYL7BwmS6nI5H8M9NRw==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
     peerDependencies:
       '@xmcl/text-component': '*'
@@ -14640,7 +14640,7 @@ snapshots:
 
   minecraft-folder-path@1.2.0: {}
 
-  minecraft-inventory@0.1.49(@xmcl/text-component@2.1.3)(mc-assets@0.2.91)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  minecraft-inventory@0.1.54(@xmcl/text-component@2.1.3)(mc-assets@0.2.91)(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       '@xmcl/text-component': 2.1.3
       react: 18.3.1
@@ -15386,6 +15386,8 @@ snapshots:
     dependencies:
       prismarine-nbt: 2.8.0
       prismarine-registry: 1.12.0
+    transitivePeerDependencies:
+      - supports-color
 
   prismarine-nbt@2.7.0:
     dependencies:

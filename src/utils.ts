@@ -39,6 +39,9 @@ export const pointerLock = {
     if (!isGameActive(true) || !document.documentElement.requestPointerLock || miscUiState.currentTouch) {
       return
     }
+    // automated browsers (chrome devtools / puppeteer / playwright set navigator.webdriver) run on somebody's desktop: opening a world,
+    // closing a menu or a scripted click must not take their mouse away or go fullscreen
+    if (navigator.webdriver) return
     if (options.autoFullScreen) {
       void goFullscreen()
     }
