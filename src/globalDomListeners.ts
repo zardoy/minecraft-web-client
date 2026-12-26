@@ -4,9 +4,6 @@ import { options } from './optionsStorage'
 import { isInRealGameSession } from './utils'
 
 window.addEventListener('unload', (e) => {
-  if (!window.justReloaded) {
-    sessionStorage.justReloaded = false
-  }
   void saveServer()
 })
 
@@ -18,10 +15,6 @@ document.addEventListener('blur', () => {
 })
 
 window.addEventListener('beforeunload', (event) => {
-  if (!window.justReloaded) {
-    sessionStorage.justReloaded = false
-  }
-
   // automated browsers (chrome devtools / puppeteer / playwright set navigator.webdriver) must be able to reload without a dialog
   if (navigator.webdriver) return
 

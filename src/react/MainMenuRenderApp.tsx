@@ -13,65 +13,9 @@ import MainMenu from './MainMenu'
 import { withInjectableUi } from './extendableSystem'
 import { knownNoLocalWorlds } from './SingleplayerProvider'
 
-const isMainMenu = () => {
-  return activeModalStack.length === 0 && !miscUiState.gameLoaded
-}
-
-const refreshApp = async (failedUpdate = false) => {
-  try {
-    const registration = await navigator.serviceWorker.getRegistration()
-    if (registration) {
-      // First, disconnect all clients
-      const clients = await window.clients?.matchAll() || []
-      await Promise.all(clients.map(client => client.postMessage('SKIP_WAITING')))
-
-      // Force the waiting service worker to become active
-      if (registration.waiting) {
-        registration.waiting.postMessage('SKIP_WAITING')
-      }
-
-      // Add timeout to prevent infinite waiting
-      const unregisterPromise = registration.unregister()
-      const timeoutPromise = new Promise((_, reject) => {
-        setTimeout(() => reject(new Error('SW unregister timeout')), 3000)
-      })
-
-      await Promise.race([unregisterPromise, timeoutPromise])
-        .catch(err => {
-          console.warn('SW unregister error:', err)
-          if (isMainMenu()) {
-            alert('Failed to unregister SW: ' + err)
-          }
-        })
-    }
-
-    if (failedUpdate) {
-      await new Promise(resolve => { setTimeout(resolve, 2000) })
-    }
-
-    if (!isMainMenu()) return
-
-    if (failedUpdate) {
-      sessionStorage.justReloaded = false
-      // try to force bypass cache
-      location.search = '?update=true'
-    } else {
-      window.justReloaded = true
-      sessionStorage.justReloaded = true
-      window.location.reload()
-    }
-  } catch (err) {
-    console.error('Failed to refresh app:', err)
-    if (!isMainMenu()) {
-      alert('Critical error on refreshApp: ' + err)
-      // Fallback to force reload if something goes wrong
-      window.location.reload()
-    }
-  }
-}
-
 export const mainMenuState = proxy({
-  serviceWorkerLoaded: false,
+  /** the service worker saved this version */
+  savedForOffline: false,
 })
 
 // todo clean
@@ -100,13 +44,8 @@ const MainMenuRenderAppBase = () => {
         if (f.status === 404) return
         const contents = await f.text()
         const isLatest = contents === process.env.BUILD_VERSION
-        if (!isLatest && sessionStorage.justReloaded) {
-          setVersionStatus('(force reloading, wait)')
-          void refreshApp(true)
-          return
-        }
         const upStatus = () => {
-          setVersionStatus(`(${isLatest ? 'latest' : 'new version available'}${mainMenuState.serviceWorkerLoaded ? ', Downloaded' : ''})`)
+          setVersionStatus(`(${isLatest ? 'latest' : 'new version available'}${mainMenuState.savedForOffline ? ', Downloaded' : ''})`)
         }
         subscribe(mainMenuState, upStatus)
         upStatus()
@@ -160,7 +99,8 @@ const MainMenuRenderAppBase = () => {
             versionTitle={versionTitle}
             onVersionStatusClick={async () => {
               setVersionStatus('(reloading)')
-              await refreshApp()
+              // the service worker loads the page from the network, so this is enough to get the new version
+              window.location.reload()
             }}
             onVersionTextClick={async () => {
               openGithub(process.env.RELEASE_LINK)

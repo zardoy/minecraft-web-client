@@ -117,6 +117,8 @@ Use Docker when you want a reproducible install without local Node/pnpm setup (s
 
 **[Dockerfile](./Dockerfile)** — production image: **your own full game copy (web client) + proxy** in one process. Good when you host the full stack yourself.
 
+Offline use in the browser (a service worker that saves the client after the first visit) is off by default. Turn it on with `--build-arg ENABLE_SERVICE_WORKER=true`, or `ENABLE_SERVICE_WORKER=true pnpm build` without Docker. Turning it off again later is safe: the next build removes it from the browsers that have it.
+
 For **proxy only**, use **[mwc-proxy](https://github.com/zardoy/mwc-proxy)** (including its Docker options) instead of maintaining a second image in this repo.
 
 ### Rendering

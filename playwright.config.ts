@@ -9,7 +9,7 @@ const isPerformanceTest = process.env.PERFORMANCE_TEST === 'true'
  */
 export default defineConfig({
   testDir: './e2e',
-  testMatch: isPerformanceTest ? 'benchmark.spec.ts' : 'smoke.spec.ts',
+  testMatch: isPerformanceTest ? 'benchmark.spec.ts' : ['smoke.spec.ts', 'serviceWorker.spec.ts'],
   timeout: isPerformanceTest ? 240_000 : 90_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
