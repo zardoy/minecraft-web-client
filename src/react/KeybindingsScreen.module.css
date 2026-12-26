@@ -115,7 +115,7 @@
 .embeddedHeader {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 16px 64px 64px 16px 64px;
-  align-items: center;
+  align-items: start;
   gap: 3px;
   min-height: 22px;
   padding: 1px 3px;
@@ -129,6 +129,8 @@
   margin: 0;
   overflow: hidden;
   font-size: 10px;
+  line-height: 18px;
+  align-self: start;
   white-space: nowrap;
   text-overflow: ellipsis;
 }
@@ -138,10 +140,10 @@
   width: 16px;
   min-width: 0;
   height: 16px;
+  margin-top: 1px;
 }
 
 .embedded .warning-container {
-  position: relative;
   min-width: 0;
 }
 
@@ -154,13 +156,10 @@
 }
 
 .embedded .matched-bind-warning {
-  position: absolute;
-  top: 100%;
-  left: 0;
-  z-index: 1;
   max-width: 100%;
+  margin: 2px 0 3px;
   font-size: 6px;
-  line-height: 1;
+  line-height: 1.2;
   white-space: nowrap;
 }
 
@@ -175,12 +174,6 @@
   font-size: 7px;
   color: var(--settings-muted);
   text-transform: uppercase;
-}
-
-.embeddedNote {
-  padding: 4px 3px 0;
-  font-size: 7px;
-  color: var(--settings-muted);
 }
 
 .embeddedEmpty {

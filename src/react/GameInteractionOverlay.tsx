@@ -6,6 +6,7 @@ import { isItemActivatableMobile } from 'mineflayer-mouse/dist/activatableItemsM
 import { options } from '../optionsStorage'
 import { activeModalStack, isGameActive, miscUiState } from '../globalState'
 import { onCameraMove, CameraMoveEvent } from '../cameraRotationControls'
+import { triggerCommand } from '../controls'
 import { pointerLock, isInRealGameSession } from '../utils'
 import { videoCursorInteraction } from '../customChannels'
 import { handleMovementStickDelta, joystickPointer } from './TouchAreasControls'
@@ -90,7 +91,7 @@ function GameInteractionOverlayInner ({
           // If held item is activatable, use right click instead of left
           const heldItemName = bot?.heldItem?.name
           const isOnlyActivatable = heldItemName && isItemActivatableMobile(heldItemName, loadedData)
-          document.dispatchEvent(new MouseEvent('mousedown', { button: isOnlyActivatable ? 2 : 0 }))
+          triggerCommand(isOnlyActivatable ? 'general.interactPlace' : 'general.attackDestroy', true)
         }, touchStartBreakingBlockMs)
       }
     }
@@ -160,24 +161,21 @@ function GameInteractionOverlayInner ({
       virtualClickTimeout = undefined
 
       if (virtualClickActive) {
-        // button 0 is left click
         // If held item is activatable, use right click instead of left
         const heldItemName = bot?.heldItem?.name
         const isOnlyActivatable = heldItemName && isItemActivatableMobile(heldItemName, loadedData)
-        document.dispatchEvent(new MouseEvent('mouseup', { button: isOnlyActivatable ? 2 : 0 }))
+        triggerCommand(isOnlyActivatable ? 'general.interactPlace' : 'general.attackDestroy', false)
         virtualClickActive = false
       } else if (!capturedPointer.active.activateCameraMove && (Date.now() - capturedPointer.active.time < touchStartBreakingBlockMs)) {
         // single click action
-        const MOUSE_BUTTON_RIGHT = 2
-        const MOUSE_BUTTON_LEFT = 0
         const heldItemName = bot?.heldItem?.name
         const isOnlyActivatable = heldItemName && isItemActivatableMobile(heldItemName, loadedData)
         const gonnaAttack = !!bot.mouse.getCursorState().entity || !!videoCursorInteraction()
         // If not attacking entity and item is activatable, use right click for breaking
-        const useButton = !gonnaAttack && isOnlyActivatable ? MOUSE_BUTTON_RIGHT : (gonnaAttack ? MOUSE_BUTTON_LEFT : MOUSE_BUTTON_RIGHT)
-        document.dispatchEvent(new MouseEvent('mousedown', { button: useButton }))
+        const command = gonnaAttack ? 'general.attackDestroy' : 'general.interactPlace'
+        triggerCommand(command, true)
         bot.mouse.update()
-        document.dispatchEvent(new MouseEvent('mouseup', { button: useButton }))
+        triggerCommand(command, false)
       }
 
       if (screenTouches > 0) {
