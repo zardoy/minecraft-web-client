@@ -10,5 +10,7 @@ test('display keybinding correctly', async () => {
   expect(await parseBindingName('Space')).toMatchInlineSnapshot('"Space"')
   expect(await parseBindingName('Escape')).toMatchInlineSnapshot('"Escape"')
   expect(await parseBindingName('F11')).toMatchInlineSnapshot('"F11"')
+  expect(await parseBindingName('Mouse2')).toMatchInlineSnapshot('"Right Click"')
+  expect(await parseBindingName('Mouse3')).toMatchInlineSnapshot('"Mouse 3"')
   expect(await parseBindingName('Mouse 55')).toMatchInlineSnapshot('"Mouse 55"')
 })

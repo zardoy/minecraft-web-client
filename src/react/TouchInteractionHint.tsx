@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { useSnapshot } from 'valtio'
 import { options } from '../optionsStorage'
 import { activeModalStack } from '../globalState'
+import { triggerCommand } from '../controls'
 import { videoCursorInteraction } from '../customChannels'
 // import PixelartIcon, { pixelartIcons } from './PixelartIcon'
 import { getCursorEntity } from '../mineflayer/cursorEntity'
@@ -51,9 +52,9 @@ export default () => {
     e.preventDefault()
     e.stopPropagation()
 
-    document.dispatchEvent(new MouseEvent('mousedown', { button: 2 }))
+    triggerCommand('general.interactPlace', true)
     bot.mouse.update()
-    document.dispatchEvent(new MouseEvent('mouseup', { button: 2 }))
+    triggerCommand('general.interactPlace', false)
   }
 
   if (!usingTouch || touchInteractionType !== 'classic' || modalStack.length > 0) return null

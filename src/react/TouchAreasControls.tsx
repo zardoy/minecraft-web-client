@@ -1,7 +1,7 @@
 import { CSSProperties, PointerEvent, useEffect, useRef, useState } from 'react'
 import { proxy, ref, useSnapshot } from 'valtio'
 import activatableItemsMobile from 'mineflayer-mouse/dist/activatableItemsMobile'
-import { contro } from '../controls'
+import { contro, triggerCommand } from '../controls'
 import { options } from '../optionsStorage'
 import PixelartIcon from './PixelartIcon'
 import Button from './Button'
@@ -74,12 +74,10 @@ export default ({ setupActive, closeButtonsSetup, foregroundGameActive }: Props)
       break: false,
       jump: bot?.getControlState('jump'),
     }[name]
-    const RIGHT_MOUSE_BUTTON = 2
-    const LEFT_MOUSE_BUTTON = 0
     const holdDown = {
       action () {
         if (!bot) return
-        document.dispatchEvent(new MouseEvent('mousedown', { button: RIGHT_MOUSE_BUTTON }))
+        triggerCommand('general.interactPlace', true)
         bot.mouse.update()
       },
       sneak () {
@@ -90,7 +88,7 @@ export default ({ setupActive, closeButtonsSetup, foregroundGameActive }: Props)
       },
       break () {
         if (!bot) return
-        document.dispatchEvent(new MouseEvent('mousedown', { button: LEFT_MOUSE_BUTTON }))
+        triggerCommand('general.attackDestroy', true)
         bot.mouse.update()
         active = true
       },
@@ -103,7 +101,7 @@ export default ({ setupActive, closeButtonsSetup, foregroundGameActive }: Props)
     }
     const holdUp = {
       action () {
-        document.dispatchEvent(new MouseEvent('mouseup', { button: RIGHT_MOUSE_BUTTON }))
+        triggerCommand('general.interactPlace', false)
       },
       sneak () {
         void contro.emit('release', {
@@ -113,7 +111,7 @@ export default ({ setupActive, closeButtonsSetup, foregroundGameActive }: Props)
       },
       break () {
         if (!bot) return
-        document.dispatchEvent(new MouseEvent('mouseup', { button: LEFT_MOUSE_BUTTON }))
+        triggerCommand('general.attackDestroy', false)
         bot.mouse.update()
         active = false
       },

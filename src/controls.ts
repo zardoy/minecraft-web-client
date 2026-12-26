@@ -32,12 +32,14 @@ import { switchGameMode } from './packetsReplay/replayPackets'
 import { tabListState } from './react/PlayerListOverlayProvider'
 import { type ActionType, type ActionHoldConfig, type CustomAction } from './appConfig'
 import { playerState } from './mineflayer/playerState'
+import { setAttacking, setUsing } from './mineflayer/plugins/mouse'
 import { shouldBlockSprint, shouldSlowWhileUsing } from './mineflayer/movementWhileUsing'
 import { setTalking, toggleTalking } from './voice/voiceChat'
 import { voiceChatStatus } from './react/VoiceMicrophone'
 import { emulateMouseClick } from './app/gamepadCursor'
 import { isNextConsoleKeyboardTarget } from './loadDevConsole'
 import { openRecipeEditor } from './core/recipeChannels'
+import { isCypress } from './standaloneUtils'
 
 export const customKeymaps = proxy(appStorage.keybindings)
 subscribe(customKeymaps, () => {
@@ -46,6 +48,14 @@ subscribe(customKeymaps, () => {
 
 const controlOptions = {
   preventDefault: true
+}
+
+/** Left, middle and right click belong to the page (menus, the click that captures the mouse, taps) unless the game has the mouse */
+const isGameMouseEvent = (e: MouseEvent) => {
+  const isSideButton = e.button > 2
+  // a release without its press is ignored by contro
+  if (isSideButton || e.type === 'mouseup') return true
+  return isGameActive(true) && (!e.isTrusted || !!document.pointerLockElement || isCypress())
 }
 
 export const contro = new ControMax({
@@ -67,10 +77,10 @@ export const contro = new ControMax({
       // game interactions
       nextHotbarSlot: [null, 'Right Bumper'],
       prevHotbarSlot: [null, 'Left Bumper'],
-      attackDestroy: [null, 'Right Trigger'],
-      interactPlace: [null, 'Left Trigger'],
+      attackDestroy: ['Mouse0', 'Right Trigger'],
+      interactPlace: ['Mouse2', 'Left Trigger'],
       swapHands: ['KeyF'],
-      selectItem: ['KeyH'],
+      selectItem: [['KeyH', 'Mouse1']],
       rotateCameraLeft: [null],
       rotateCameraRight: [null],
       rotateCameraUp: [null],
@@ -121,6 +131,7 @@ export const contro = new ControMax({
   defaultControlOptions: controlOptions,
   target: document,
   captureEvents (e) {
+    if (e instanceof MouseEvent) return isGameMouseEvent(e)
     return !isNextConsoleKeyboardTarget(e)
   },
   storeProvider: {
@@ -534,10 +545,10 @@ const onTriggerOrReleased = (command: Command, pressed: boolean) => {
     // eslint-disable-next-line @typescript-eslint/switch-exhaustiveness-check
     switch (command) {
       case 'general.attackDestroy':
-        document.dispatchEvent(new MouseEvent(pressed ? 'mousedown' : 'mouseup', { button: 0 }))
+        setAttacking(pressed)
         break
       case 'general.interactPlace':
-        document.dispatchEvent(new MouseEvent(pressed ? 'mousedown' : 'mouseup', { button: 2 }))
+        setUsing(pressed)
         break
       case 'general.zoom':
         gameAdditionalState.isZooming = pressed
@@ -1042,7 +1053,7 @@ const selectItem = async () => {
   bot.updateHeldItem()
 }
 
-addEventListener('mousedown', async (e) => {
+addEventListener('mousedown', (e) => {
   // always prevent default for side buttons (back / forward navigation)
   if (e.button === 3 || e.button === 4) {
     e.preventDefault()
@@ -1053,11 +1064,6 @@ addEventListener('mousedown', async (e) => {
   void pointerLock.requestPointerLock()
   if (!bot) return
   getThreeJsRendererMethods()?.onPageInteraction()
-  // wheel click
-  // todo support ctrl+wheel (+nbt)
-  if (e.button === 1) {
-    await selectItem()
-  }
 })
 
 window.addEventListener('keydown', (e) => {

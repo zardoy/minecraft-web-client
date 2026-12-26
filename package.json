@@ -144,7 +144,7 @@
     "browserify-zlib": "^0.2.0",
     "buffer": "^6.0.3",
     "constants-browserify": "^1.0.0",
-    "contro-max": "^0.1.12",
+    "contro-max": "^0.1.13",
     "crypto-browserify": "^3.12.0",
     "eslint": "^8.50.0",
     "eslint-config-zardoy": "^0.2.17",
