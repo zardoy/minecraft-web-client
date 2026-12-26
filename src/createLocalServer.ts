@@ -1,7 +1,7 @@
 import { LocalServer } from './customServer'
 import './worldgen/datapack'
 import './worldgen/gamedata'
-import { createWorldgenWorker } from './worldgen/workerFactory'
+import { createWorldgenWorker, isWorldgenWorkerAvailable } from './worldgen/workerFactory'
 import { currentDeviceInfo, lowMemoryWorldgenWorkers } from './worldgen/lowMemoryDevice'
 
 const { createMCServer } = require('flying-squid/dist')
@@ -11,7 +11,7 @@ const NOISE_GENERATION_ALIASES = new Set(['noise', 'default', 'diamond_square'])
 
 /**
  * Chunk generation of the noise generator runs in Web Workers (otherwise it blocks the main thread: ~100-600 ms per chunk).
- * Single file builds can't emit a separate worker script, so they keep generating in-process.
+ * Slim single file builds do not contain the worker, so they keep generating in-process.
  * `generation.options.workers`: number of workers (default min(4, cores - 1), 1 on iOS and low memory Android, see lowMemoryDevice.ts), 0 = in-process.
  */
 const withWorldgenWorkers = (serverOptions) => {
@@ -19,7 +19,7 @@ const withWorldgenWorkers = (serverOptions) => {
   // without this a world made in Create World ('default') generated every chunk on the main thread: 0.5-2 s freezes while moving
   const gen = rawGen && NOISE_GENERATION_ALIASES.has(rawGen.name) ? { ...rawGen, name: 'noise' } : rawGen
   if (gen !== rawGen) serverOptions = { ...serverOptions, generation: gen }
-  if (process.env.SINGLE_FILE_BUILD === 'true' || typeof Worker === 'undefined') return serverOptions
+  if (!isWorldgenWorkerAvailable()) return serverOptions
   // debugging override: ?worldgenWorkers=N (0 = generate on the main thread)
   const override = new URLSearchParams(globalThis.location?.search ?? '').get('worldgenWorkers')
   const configured: number | undefined = override === null ? gen?.options?.workers : Number(override)

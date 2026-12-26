@@ -1,5 +1,11 @@
 import { subscribeKey } from 'valtio/utils'
-import { createGraphicsBackendSingleThread, createGraphicsBackendOffThread } from 'minecraft-renderer/src'
+import {
+  createGraphicsBackendSingleThread,
+  createGraphicsBackendOffThread,
+  createGraphicsBackendAuto,
+  createGraphicsBackendWebGPU,
+  createGraphicsBackendWebGPUOffThread
+} from 'minecraft-renderer/src'
 import { beforeRenderFrame } from './beforeRenderFrame'
 import { options } from './optionsStorage'
 import { appViewer, modalStackUpdateChecks } from './appViewer'
@@ -7,7 +13,11 @@ import { miscUiState } from './globalState'
 import { watchOptionsAfterViewerInit } from './watchOptions'
 import { showNotification } from './react/NotificationProvider'
 
+// the first one is the default ('auto' option): WebGPU where the browser has it, three.js/WebGL otherwise
 export const appGraphicBackends = [
+  createGraphicsBackendAuto,
+  createGraphicsBackendWebGPU,
+  createGraphicsBackendWebGPUOffThread,
   createGraphicsBackendSingleThread,
   createGraphicsBackendOffThread,
 ]
@@ -62,7 +72,9 @@ export const appLoadBackend = async () => {
       appViewer.resetBackend(true)
       await loadBackend()
       const { renderDistance } = options
-      void appViewer.startWithBot(bot, renderDistance)
+      await appViewer.startWithBot(bot, renderDistance)
+      // the new world view sends its render distance and the loaded chunks only from init (same as on join)
+      void appViewer.worldView?.init(bot.entity.position, bot)
     }
   })
 }

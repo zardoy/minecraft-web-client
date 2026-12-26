@@ -236,7 +236,11 @@ export const optionsMeta: Partial<Record<keyof typeof defaultOptions, OptionMeta
   ...RENDERER_OPTIONS_META,
   activeRenderer: {
     possibleValues: [
-      ['threejs', 'Three.js (stable)'],
+      ['auto', 'Auto (WebGPU, else WebGL Blocking)'],
+      ['webgpu', 'WebGPU Blocking'],
+      ['webgpu-off-thread', 'WebGPU Offscreen (experimental)'],
+      ['threejs', 'WebGL Blocking'],
+      ['threejs-off-thread', 'WebGL Offscreen (experimental)'],
     ]
   },
   serverResourcePacks: {
