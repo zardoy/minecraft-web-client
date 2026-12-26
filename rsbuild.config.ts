@@ -376,6 +376,8 @@ const appConfig = defineConfig({
                             }
                             // the world generator: without its worker every new chunk blocked the main thread for 100-600 ms
                             if (!SLIM_BUILD) html += `<script id="worldgen-worker-code">${await buildWorldgenWorker()}</script>`
+                            // the WebGPU Offscreen renderer; it gets the mesher and light workers above from the page. Not in the slim build: the backend says so when picked
+                            if (!SLIM_BUILD) html += `<script id="webgpuWorker-worker-code">${fs.readFileSync('./dist/webgpuWorker.js', 'utf8')}</script>`
                             html += `<script type="application/json" id="mesher-wasm">"${fs.readFileSync('./dist/wasm_mesher_bg.wasm', 'base64')}"</script>`
                             // basic sounds (hurt, steps, place / break, one music track), read by src/sounds/embeddedSounds.ts
                             const embeddedSounds = await buildEmbeddedSounds()
