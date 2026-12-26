@@ -13,29 +13,28 @@ export const appGraphicBackends = [
 ]
 
 export const getCurrentGraphicsBackend = () => {
-  const id = options.activeRenderer === 'auto' ? appGraphicBackends[0].id : options.activeRenderer
-
-  const backend = appGraphicBackends.find(backend => backend.id === id)
+  const saved = options.activeRenderer
+  const found = appGraphicBackends.find(backend => backend.id === saved)
+  // settings are shared between builds on sibling subdomains, so the saved renderer may not exist in this one (e.g. webgpu)
+  const backend = found ?? appGraphicBackends[0]
   return {
-    id,
-    name: backend?.displayName ?? id ?? '<not selected>',
+    id: backend.id,
+    name: backend.displayName ?? backend.id,
     backend,
-    noFallback: options.activeRenderer
+    unavailable: saved && saved !== 'auto' && !found ? saved : undefined
   }
 }
 
 const loadBackend = async () => {
-  let { backend, noFallback } = getCurrentGraphicsBackend()
-  if (!backend && !noFallback) {
-    showNotification(`No backend found for renderer ${options.activeRenderer}`, `Falling back to ${appGraphicBackends[0].id}`, true)
-    backend = appGraphicBackends[0]
+  const { backend, name, unavailable } = getCurrentGraphicsBackend()
+  // the setting is kept as is: the build that has that renderer still uses it
+  if (unavailable) {
+    showNotification(`Renderer "${unavailable}" is not available here`, `Using ${name}`)
   }
   if (appViewer.backend) {
     appViewer.disconnectBackend()
   }
-  if (backend) {
-    await appViewer.loadBackend(backend)
-  }
+  await appViewer.loadBackend(backend)
   modalStackUpdateChecks()
 }
 window.loadBackend = loadBackend
