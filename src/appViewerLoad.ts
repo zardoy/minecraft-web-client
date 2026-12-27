@@ -17,9 +17,10 @@ import { showNotification } from './react/NotificationProvider'
 export const appGraphicBackends = [
   createGraphicsBackendAuto,
   createGraphicsBackendWebGPU,
-  createGraphicsBackendWebGPUOffThread,
+  // the offscreen ones need their worker, and a single html file has only the workers rsbuild.config.ts puts into it
+  ...(process.env.SLIM_BUILD === 'true' ? [] : [createGraphicsBackendWebGPUOffThread]),
   createGraphicsBackendSingleThread,
-  createGraphicsBackendOffThread,
+  ...(process.env.SINGLE_FILE_BUILD_MODE ? [] : [createGraphicsBackendOffThread]),
 ]
 
 export const getCurrentGraphicsBackend = () => {
