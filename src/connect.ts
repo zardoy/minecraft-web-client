@@ -8,6 +8,7 @@ import supportedVersions from './supportedVersions.mjs'
 import { options } from './optionsStorage'
 import { downloadSoundsIfNeeded } from './sounds/botSoundSystem'
 import { AuthenticatedAccount } from './react/serversStorage'
+import { fixBlockMaterials } from './fixBlockMaterials'
 
 export type ConnectOptions = {
   server?: string
@@ -63,6 +64,7 @@ export const loadMinecraftData = async (version: string) => {
   // // }
 
   const mcData = MinecraftData(version)
+  fixBlockMaterials(mcData)
   window.PrismarineBlock = PrismarineBlock(mcData.version.minecraftVersion!)
   window.PrismarineItem = PrismarineItem(mcData.version.minecraftVersion!)
   window.loadedData = mcData

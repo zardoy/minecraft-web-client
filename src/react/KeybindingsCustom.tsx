@@ -24,18 +24,22 @@ const customGroupTitles: Record<string, string> = {
 
 export default ({
   customCommands,
-  updateCurrBind,
   resetBinding,
 }: {
   customCommands: CustomCommandsMap,
-  updateCurrBind: (group: string, action: string) => void,
   resetBinding: (group: string, action: string, inputType: string) => void,
 }) => {
   const { userConfig, setUserConfig } = useContext(Context)
   const [customConfig, setCustomConfig] = useState<any>({ ...customCommands })
 
   useEffect(() => {
-    setUserConfig({ ...userConfig, custom: { ...customConfig } })
+    // the bound keys are in userConfig only
+    const custom = Object.fromEntries(Object.entries<any>(customConfig).map(([key, command]) => [key, {
+      ...command,
+      keys: userConfig?.custom?.[key]?.keys,
+      gamepad: userConfig?.custom?.[key]?.gamepad,
+    }]))
+    setUserConfig({ ...userConfig, custom })
   }, [customConfig])
 
   const addNewCommand = (type: string) => {
@@ -63,7 +67,6 @@ export default ({
               key={indexOption}
               indexOption={indexOption}
               commandData={commandData}
-              updateCurrBind={updateCurrBind}
               groupData={[group, { input }]}
               setCustomConfig={setCustomConfig}
               resetBinding={resetBinding}
@@ -85,14 +88,13 @@ export default ({
 const CustomCommandContainer = ({
   indexOption,
   commandData,
-  updateCurrBind,
   setCustomConfig,
   resetBinding,
   groupData
 }) => {
   const { userConfig } = useContext(Context)
 
-  const [commandKey, { keys, gamepad, inputs }] = commandData
+  const [commandKey, { inputs }] = commandData
   const [group, { input }] = groupData
 
   const setInputValue = (optionKey, indexInput, value) => {
@@ -122,7 +124,6 @@ const CustomCommandContainer = ({
       {
         userConfig?.['custom']?.[commandKey]?.keys ? <Button
           onClick={() => {
-            updateCurrBind(group, commandKey)
             resetBinding('custom', commandKey, 'keyboard')
           }}
           className={styles['undo-keyboard']}
@@ -137,8 +138,6 @@ const CustomCommandContainer = ({
         action={commandKey}
         index={index}
         inputType="keyboard"
-        keys={keys}
-        gamepad={gamepad}
       />)}
 
       <div style={{ marginRight: 'auto' }} />
@@ -146,7 +145,6 @@ const CustomCommandContainer = ({
       {
         userConfig?.['custom']?.[commandKey]?.gamepad ? <Button
           onClick={() => {
-            updateCurrBind(group, commandKey)
             resetBinding('custom', commandKey, 'gamepad')
           }}
           className={styles['undo-keyboard']}
@@ -159,8 +157,6 @@ const CustomCommandContainer = ({
         action={commandKey}
         index={0}
         inputType="gamepad"
-        keys={keys}
-        gamepad={gamepad}
       />
       <Button
         onClick={() => {

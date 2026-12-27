@@ -1,8 +1,10 @@
-import { useState, useEffect, useRef, createContext, useContext } from 'react'
+import { useState, useEffect, useMemo, useRef, createContext, useContext } from 'react'
 import { UserOverridesConfig } from 'contro-max/build/types/store'
 import { AllKeyCodes } from 'contro-max/build/types/keyCodes'
 import { contro as controEx } from '../controls'
 import { hideModal } from '../globalState'
+import { captureBinding } from './captureBinding'
+import { BindsMap, getBindsMap, getBindings, getConflicts } from './keybindingConflicts'
 import PixelartIcon, { pixelartIcons } from './PixelartIcon'
 import KeybindingsCustom, { CustomCommandsMap } from './KeybindingsCustom'
 import { BindingActionsContext } from './KeybindingsScreenProvider'
@@ -12,17 +14,14 @@ import Screen from './Screen'
 import Keybinding from './Keybinding'
 import styles from './KeybindingsScreen.module.css'
 
-
 type HandleClick = (group: string, action: string, index: number, type: string | null) => void
-
-type setBinding = (data: any, group: string, command: string, buttonIndex: number) => void
 
 export const Context = createContext({
   isPS: false as boolean | undefined,
   userConfig: controEx?.userConfig ?? {} as UserOverridesConfig | undefined,
   setUserConfig (config) { },
   handleClick: (() => { }) as HandleClick,
-  bindsMap: { keyboard: {} as any, gamepad: {} as any },
+  bindsMap: { keyboard: {}, gamepad: {} } as BindsMap,
   /** inside the settings screen: flat buttons like the other settings rows */
   embedded: false
 })
@@ -41,152 +40,73 @@ export default ({
   filter?: string
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null)
-  const bindsMap = useRef({ keyboard: {} as any, gamepad: {} as any })
   const { commands } = contro.inputSchema
   const [userConfig, setUserConfig] = useState(contro.userConfig ?? {})
-  const [awaitingInputType, setAwaitingInputType] = useState(null as null | 'keyboard' | 'gamepad')
-  const [groupName, setGroupName] = useState('')
-  const [actionName, setActionName] = useState('')
-  const [buttonNum, setButtonNum] = useState(0)
+  /** the button that was clicked and waits for its new key */
+  const [awaiting, setAwaiting] = useState(null as null | { group: string, action: string, index: number, type: 'keyboard' | 'gamepad' })
   const { updateBinds } = useContext(BindingActionsContext)
   const [customCommands, setCustomCommands] = useState<CustomCommandsMap>(userConfig.custom as CustomCommandsMap ?? {})
 
-  const updateCurrBind = (group: string, action: string) => {
-    setGroupName(prev => group)
-    setActionName(prev => action)
-  }
+  const bindsMap = useMemo(() => getBindsMap(commands, userConfig), [commands, userConfig])
 
   const handleClick: HandleClick = (group, action, index, type) => {
     (document.activeElement as HTMLElement)?.blur()
-    setAwaitingInputType(type as any)
-    updateCurrBind(group, action)
-    setButtonNum(prev => index)
+    setAwaiting({ group, action, index, type: type as 'keyboard' | 'gamepad' })
   }
 
-  const setBinding: setBinding = (data, group, command, buttonIndex) => {
+  const setBinding = ({ group, action, index, type }: NonNullable<typeof awaiting>, value: string) => {
     setUserConfig(prev => {
-      const newConfig = { ...prev }
-      newConfig[group] ??= {}
-      newConfig[group][command] ??= {}
-
-      // keys and buttons should always exist in commands
-      const type = 'code' in data ? 'keys' : 'button' in data ? 'gamepad' : null
-      if (type) {
-        newConfig[group][command][type] ??= group === 'custom' ? [] : [...contro.inputSchema.commands[group][command][type]]
-        newConfig[group][command][type]![buttonIndex] = data.code ?? data.button
-      }
-
-      return newConfig
+      const bindings = Array.from(getBindings(commands, prev, group, action, type), binding => binding ?? '')
+      while (bindings.length < index) bindings.push('')
+      bindings[index] = value
+      return {
+        ...prev,
+        [group]: { ...prev[group], [action]: { ...prev[group]?.[action], [type === 'keyboard' ? 'keys' : 'gamepad']: bindings } }
+      } as typeof prev
     })
   }
 
   const resetBinding = (group: string, command: string, inputType: string) => {
     if (!userConfig?.[group]?.[command]) return
 
-    setUserConfig(prev => {
-      const newConfig = { ...prev }
-      const prop = inputType === 'keyboard' ? 'keys' : 'gamepad'
-      newConfig[group][command][prop] = undefined
-      return newConfig
-    })
+    setUserConfig(prev => ({
+      ...prev,
+      [group]: { ...prev[group], [command]: { ...prev[group]?.[command], [inputType === 'keyboard' ? 'keys' : 'gamepad']: undefined } }
+    } as typeof prev))
   }
 
   useEffect(() => {
     updateBinds(userConfig)
     setCustomCommands({ ...userConfig.custom as CustomCommandsMap })
-
-    updateBindMap()
   }, [userConfig])
 
-  const updateBinding = (data: any) => {
-    if ((!data.state && awaitingInputType) || !awaitingInputType) {
-      setAwaitingInputType(null)
-      return
+  useEffect(() => {
+    if (!awaiting) return
+    const assign = (value: string) => {
+      setBinding(awaiting, value)
+      setAwaiting(null)
     }
-
-
-    if ('code' in data) {
-      if (data.state && [...contro.pressedKeys].includes(data.code)) return
-
-      if (data.code === 'Escape' || ['Mouse0', 'Mouse1', 'Mouse2'].includes(data.code)) {
-        setAwaitingInputType(null)
-        return
-      }
-      const pressedModifiers = [...contro.pressedKeys].filter(key => /^(Meta|Control|Alt|Shift)?$/.test(key))
-      setBinding(
-        { code: pressedModifiers.length ? `${pressedModifiers[0]}+${data.code}` : data.code, state: true },
-        groupName,
-        actionName,
-        buttonNum
-      )
-    }
-    if ('button' in data) {
+    // Escape only cancels waiting, it must not also close the screen (the settings when embedded)
+    const stopCapture = captureBinding({
+      keyboard: awaiting.type === 'keyboard',
+      onBinding: assign,
+      onCancel: () => setAwaiting(null),
+    })
+    const onGamepadButton = (data: any) => {
+      // the release belongs to the press that opened this
+      if (awaiting.type !== 'gamepad' || !('button' in data) || !data.state) return
+      // the button must not also trigger what it was bound to before
       contro.enabled = false
       void Promise.resolve().then(() => { contro.enabled = true })
-      setBinding(data, groupName, actionName, buttonNum)
+      assign(data.button)
     }
-  }
-
-  const updateBindMap = () => {
-    bindsMap.current = { keyboard: {} as any, gamepad: {} as any }
-    if (commands) {
-      for (const [group, actions] of Object.entries(commands)) {
-        for (const [action, { keys, gamepad }] of Object.entries(actions)) {
-          if (keys) {
-            let currKeys
-            if (userConfig?.[group]?.[action]?.keys) {
-              currKeys = userConfig[group][action].keys
-            } else {
-              currKeys = keys
-            }
-            for (const [index, key] of currKeys.entries()) {
-              bindsMap.current.keyboard[key] ??= []
-              if (!bindsMap.current.keyboard[key].some(obj => obj.group === group && obj.action === action && obj.index === index)) {
-                bindsMap.current.keyboard[key].push({ group, action, index })
-              }
-            }
-          }
-          if (gamepad) {
-            let currButtons
-            if (userConfig?.[group]?.[action]?.gamepad) {
-              currButtons = userConfig[group][action].gamepad
-            } else {
-              currButtons = gamepad
-            }
-            if (currButtons.length > 0) {
-              bindsMap.current.gamepad[currButtons[0]] ??= []
-              bindsMap.current.gamepad[currButtons[0]].push({ group, action, index: 0 })
-            }
-          }
-        }
-      }
-    }
-  }
-
-  // fill binds map
-  useEffect(() => {
-    updateBindMap()
-  }, [])
-
-  useEffect(() => {
-    if (!awaitingInputType) return
-    contro.on('pressedKeyOrButtonChanged', updateBinding)
-    const preventDefault = (e) => e.preventDefault()
-    document.addEventListener('keydown', preventDefault, { passive: false })
-    // Escape cancels waiting for a key; it must not also close the screen (the settings when embedded)
-    const cancelOnEscape = (e: KeyboardEvent) => {
-      if (e.code !== 'Escape') return
-      e.stopImmediatePropagation()
-      setAwaitingInputType(null)
-    }
-    window.addEventListener('keydown', cancelOnEscape, { capture: true })
+    contro.on('pressedKeyOrButtonChanged', onGamepadButton)
 
     return () => {
-      contro.off('pressedKeyOrButtonChanged', updateBinding)
-      document.removeEventListener('keydown', preventDefault)
-      window.removeEventListener('keydown', cancelOnEscape, { capture: true })
+      stopCapture()
+      contro.off('pressedKeyOrButtonChanged', onGamepadButton)
     }
-  }, [groupName, actionName, awaitingInputType])
+  }, [awaiting])
 
   const words = filter.trim().toLowerCase().split(/\s+/).filter(Boolean)
   const actionMatches = (group: string, action: string, keys?: readonly string[], gamepad?: readonly string[]) => {
@@ -220,10 +140,7 @@ export default ({
           <div className={styles.actionName}>{parseActionName(action)}</div>
 
           <UndoButton
-            onClick={() => {
-              updateCurrBind(group, action)
-              resetBinding(group, action, 'keyboard')
-            }}
+            onClick={() => resetBinding(group, action, 'keyboard')}
             style={{ opacity: userConfig?.[group]?.[action]?.keys?.length ? 1 : 0 }}
             className={styles['undo-keyboard']}
             icon={pixelartIcons.undo}
@@ -236,16 +153,11 @@ export default ({
             action={action}
             index={index}
             inputType="keyboard"
-            keys={keys}
-            gamepad={gamepad}
           />)}
 
           <UndoButton
             key={`keyboard-${group}-${action}`}
-            onClick={() => {
-              updateCurrBind(group, action)
-              resetBinding(group, action, 'gamepad')
-            }}
+            onClick={() => resetBinding(group, action, 'gamepad')}
             style={{
               opacity: userConfig?.[group]?.[action]?.gamepad?.length ? 1 : 0,
               ...embedded ? {} : { width: '0px' }
@@ -260,8 +172,6 @@ export default ({
             action={action}
             index={0}
             inputType="gamepad"
-            keys={keys}
-            gamepad={gamepad}
           />
         </div>
       })}
@@ -273,13 +183,13 @@ export default ({
     userConfig,
     setUserConfig,
     handleClick,
-    bindsMap: bindsMap.current,
+    bindsMap,
     embedded
   }
 
   if (embedded) {
     return <Context.Provider value={context}>
-      {awaitingInputType && <AwaitingInputOverlay embedded isGamepad={awaitingInputType === 'gamepad'} />}
+      {awaiting && <AwaitingInputOverlay embedded isGamepad={awaiting.type === 'gamepad'} onCancel={() => setAwaiting(null)} />}
       <div className={`${styles.container} ${styles.embedded}`} ref={containerRef}>
         <div className={styles.embeddedNote}>Left, right and middle click cannot be rebound for now.</div>
         <div className={styles.embeddedHeader}>
@@ -288,7 +198,6 @@ export default ({
         {groups.some(Boolean) ? groups : <div className={styles.embeddedEmpty}>No keybindings match</div>}
         {words.length === 0 && <KeybindingsCustom
           customCommands={customCommands}
-          updateCurrBind={updateCurrBind}
           resetBinding={resetBinding}
         />}
       </div>
@@ -297,7 +206,7 @@ export default ({
 
   return <Context.Provider value={context}>
     <Screen title="Keybindings" backdrop>
-      {awaitingInputType && <AwaitingInputOverlay isGamepad={awaitingInputType === 'gamepad'} />}
+      {awaiting && <AwaitingInputOverlay isGamepad={awaiting.type === 'gamepad'} onCancel={() => setAwaiting(null)} />}
       <div
         className={styles.container}
         ref={containerRef}
@@ -312,7 +221,6 @@ export default ({
 
         <KeybindingsCustom
           customCommands={customCommands}
-          updateCurrBind={updateCurrBind}
           resetBinding={resetBinding}
         />
       </div>
@@ -320,80 +228,48 @@ export default ({
   </Context.Provider>
 }
 
-export const ButtonWithMatchesAlert = ({
-  group,
-  action,
-  index,
-  inputType,
-  keys,
-  gamepad,
+export const ButtonWithMatchesAlert = ({ group, action, index, inputType }: {
+  group: string
+  action: string
+  index: number
+  inputType: 'keyboard' | 'gamepad'
 }) => {
   const { isPS, userConfig, handleClick, bindsMap, embedded } = useContext(Context)
   const KeyButton = embedded ? FlatButton : Button
-  const [buttonSign, setButtonSign] = useState('')
+  const binding = getBindings(controEx.inputSchema.commands, userConfig, group, action, inputType)[index] ?? ''
+  const usedBy = getConflicts(bindsMap, inputType, binding, group, action)
+    .map(other => (other.group === 'custom' ? 'Custom command' : parseActionName(other.action))).join(', ')
 
-  useEffect(() => {
-    const type = inputType === 'keyboard' ? 'keys' : 'gamepad'
-
-    const customValue = userConfig?.[group]?.[action]?.[type]?.[index]
-    if (customValue) {
-      setButtonSign(customValue)
-    } else if (type === 'keys') {
-      setButtonSign(keys?.length ? keys[index] : '')
-    } else {
-      setButtonSign(gamepad?.[0] ?? '')
-    }
-  }, [userConfig, isPS])
-
-  return <div
-    key={`warning-container-${inputType}-${action}`}
-    className={`${styles['warning-container']}`}
-  >
+  return <div className={styles['warning-container']}>
     <KeyButton
-      key={`${inputType}-${group}-${action}-${index}`}
       onClick={() => handleClick(group, action, index, inputType)}
-      className={`${styles.button}`}
+      className={styles.button}
     >
-      <Keybinding type={inputType} val={buttonSign as AllKeyCodes} />
+      <Keybinding type={inputType} val={binding as AllKeyCodes} isPS={isPS} />
     </KeyButton>
-    {userConfig?.[group]?.[action]?.[inputType === 'keyboard' ? 'keys' : 'gamepad']?.some(key => Object.keys(bindsMap[inputType]).includes(key)
-      && bindsMap[inputType][key].length > 1
-      && bindsMap[inputType][key].some(prop => prop.index === index
-        && prop.group === group
-        && prop.action === action)) ? (
-      //@ts-format-ignore-region
-        <div id={`bind-warning-${group}-${action}-${inputType}-${index}`} className={styles['matched-bind-warning']}>
-          <PixelartIcon
-            iconName="alert"
-            width={5}
-            styles={{
-              display: 'flex',
-              justifyContent: 'center',
-              alignItems: 'center',
-              marginRight: '2px'
-            }}
-          />
-          <div>
-            This bind is already in use. <span />
-          </div>
-        </div>
-      )
-      //@ts-format-ignore-endregion
-      : null}
+    {usedBy && <div id={`bind-warning-${group}-${action}-${inputType}-${index}`} className={styles['matched-bind-warning']} title={`Also used by: ${usedBy}`}>
+      <PixelartIcon
+        iconName="alert"
+        width={5}
+        styles={{
+          display: 'flex',
+          justifyContent: 'center',
+          alignItems: 'center',
+          marginRight: '2px'
+        }}
+      />
+      <div>{usedBy}</div>
+    </div>}
   </div>
 }
 
-export const AwaitingInputOverlay = ({ isGamepad, embedded = false }: { isGamepad: boolean, embedded?: boolean }) => {
+export const AwaitingInputOverlay = ({ isGamepad, embedded = false, onCancel }: { isGamepad: boolean, embedded?: boolean, onCancel: () => void }) => {
   const message = `${isGamepad ? 'Press the button on the gamepad ' : 'Press the key, side mouse button '}or ESC to cancel.`
-  const cancel = () => {
-    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', code: 'Escape' }))
-  }
   if (embedded) {
-    return <div className={styles.awaiting} onContextMenu={e => e.preventDefault()}>
+    return <div className={styles.awaiting} onClick={onCancel} onContextMenu={e => e.preventDefault()}>
       <div className={styles.awaitingPanel}>
         <span>{translate(message)}</span>
-        <FlatButton label='Cancel' onClick={cancel} />
+        <FlatButton label='Cancel' onClick={onCancel} />
       </div>
     </div>
   }
@@ -411,17 +287,11 @@ export const AwaitingInputOverlay = ({ isGamepad, embedded = false }: { isGamepa
       zIndex: 10,
       textAlign: 'center',
     }}
+    onClick={onCancel}
     onContextMenu={e => e.preventDefault()}
   >
-    <div>
-      {isGamepad ? 'Press the button on the gamepad ' : 'Press the key, side mouse button '}
-      or ESC to cancel.
-    </div>
-    <Button
-      onClick={() => {
-        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))
-      }}
-    >
+    <div>{message}</div>
+    <Button onClick={onCancel}>
       Cancel
     </Button>
   </div>

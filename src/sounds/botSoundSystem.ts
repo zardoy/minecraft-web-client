@@ -78,7 +78,7 @@ subscribeKey(miscUiState, 'gameLoaded', async () => {
 
   const musicStartCheck = async (force = false) => {
     if (!soundMap || !bot) return
-    if (!options.enableMusic && !force) return
+    if (options.musicVolume === 0) return
     // 30% chance to start music
     if (Math.random() > 0.3 && !force) return
 

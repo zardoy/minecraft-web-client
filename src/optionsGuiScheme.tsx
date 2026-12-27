@@ -14,7 +14,7 @@ import {
 import { gameAdditionalState, miscUiState, showModal } from './globalState'
 import { AppOptions, options } from './optionsStorage'
 import { showResetSettingsModal } from './react/AllSettingsEditor'
-import { getScreenRefreshRate } from './utils'
+import { canFullscreen, getScreenRefreshRate } from './utils'
 import { setLoadingScreenStatus } from './appStatus'
 import { openFilePicker, resetLocalStorage } from './browserfs'
 import { completeResourcepackPackInstall, getResourcePackNames, resourcepackReload, resourcePackState, uninstallResourcePack } from './resourcePack'
@@ -48,7 +48,6 @@ export interface OptionItem {
   max?: number
   unit?: string
   valueText?: (value: number) => string
-  valueOverride?: number
   onChange?: (value: number) => void
   /** slider applies the value when released */
   delayApply?: boolean
@@ -321,11 +320,6 @@ const JeiRow = () => {
   </SettingRow>
 }
 
-const MusicVolumeRow = () => {
-  const { enableMusic } = useSnapshot(options)
-  return <OptionRow item={{ option: 'musicVolume', text: 'Music Volume', unit: '%', min: 0, max: 100, valueOverride: enableMusic ? undefined : 0, disableIf: ['enableMusic', false] }} />
-}
-
 const DefaultVersionRow = () => {
   const { serversAutoVersionSelect } = useSnapshot(options)
   // the automatic choices first, then the versions newest first
@@ -410,15 +404,12 @@ const KeybindingsRow = () => {
 }
 const keybindingsRow = custom('Keybindings', () => <KeybindingsRow />, 'keys keyboard bindings')
 const renderDistanceRow = custom('Render Distance', () => <RenderDistanceRow />, 'chunks view distance')
-const musicVolumeRow = custom('Music Volume', () => <MusicVolumeRow />, 'music volume')
 const visualPresetRow = custom('Visual Preset', () => <VisualPresetRow />, 'profile vanilla default maximum quality')
 /** primary pointer is a finger: phones and tablets. A touch laptop with a mouse stays a desktop. */
 const isTouchDevice = () => matchMedia('(pointer: coarse)').matches
 const isDesktopPointer = () => !isTouchDevice()
 /** Maximum turns on shadows and full-screen passes a weak GPU cannot afford, so Quick does not offer the switch. */
 const showQuickVisualPreset = () => !isWeakMobileGpu(detectGpuRenderer())
-/** the page can enter fullscreen (Android and desktop yes, many iOS browsers and blocked iframes no) */
-const canFullscreen = () => document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function'
 
 export const settingsTabs: SettingsTab[] = [
   {
@@ -433,7 +424,7 @@ export const settingsTabs: SettingsTab[] = [
       custom('Mouse Sensitivity', () => <OptionRow item={{ option: 'mouseSensX', text: 'Mouse Sensitivity' }} />, 'mouse look', isDesktopPointer),
       { option: 'guiScale', max: 4, min: 1, unit: '', delayApply: true, text: 'GUI Scale', tooltip: 'Size of the whole interface. Applies when you release the slider.' },
       { option: 'volume', text: 'Master Volume' },
-      musicVolumeRow,
+      { option: 'musicVolume', text: 'Music Volume' },
       custom('Visual Preset', () => <VisualPresetRow />, 'profile vanilla default maximum quality', showQuickVisualPreset),
       { option: 'renderDebug', text: 'Debug Overlay', tooltip: 'Frame rate and renderer numbers in the corner.' },
       { option: 'autoJump', disableIf: ['autoParkour', true], tooltip: 'Jump up one block without pressing jump.' },
@@ -595,8 +586,7 @@ export const settingsTabs: SettingsTab[] = [
     items: [
       { section: 'Volume', anchor: 'sound' },
       { option: 'volume', text: 'Master Volume' },
-      { option: 'enableMusic', text: 'Music' },
-      musicVolumeRow,
+      { option: 'musicVolume', text: 'Music Volume' },
       custom('Sound Muffler', () => <ActionRow label='Sound Muffler' description='Mute or quiet down single sounds that annoy you.' buttonLabel='Open...' onClick={() => showModal({ reactType: 'sound-muffler' })} />, 'mute sounds'),
       { section: 'Voice Chat' },
       { option: 'voiceChatEnabled', text: 'Voice Chat', tooltip: 'Join voice chat when a server offers it.' },

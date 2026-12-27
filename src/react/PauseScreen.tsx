@@ -18,7 +18,7 @@ import {
 } from '../globalState'
 import { fsState } from '../loadSave'
 import { disconnect } from '../flyingSquidUtils'
-import { pointerLock } from '../utils'
+import { canFullscreen, goFullscreen, pointerLock } from '../utils'
 import { setLoadingScreenStatus } from '../appStatus'
 import { closeWan, openToWanAndCopyJoinLink, getJoinLink } from '../localServerMultiplayer'
 import { collectFilesToCopy, fileExistsAsyncOptimized, mkdirRecursive, uniqueFileNameFromWorldName } from '../browserfs'
@@ -162,7 +162,7 @@ export default () => {
   const isModalActive = useIsModalActive('pause-screen')
   const fsStateSnap = useSnapshot(fsState)
   const activeModalStackSnap = useSnapshot(activeModalStack)
-  const { singleplayer, wanOpened, wanOpening } = useSnapshot(miscUiState)
+  const { singleplayer, wanOpened, wanOpening, fullscreen } = useSnapshot(miscUiState)
   const { noConnection } = useSnapshot(gameAdditionalState)
   const { active: packetsReplaceActive, hasRecordedPackets: packetsReplaceHasRecordedPackets } = useSnapshot(packetsRecordingState)
   const { displayRecordButton: displayPacketsButtons } = useSnapshot(options)
@@ -236,6 +236,13 @@ export default () => {
 
   return <Screen title='Game Menu'>
     <div style={{ position: 'fixed', top: '5px', left: 'calc(env(safe-area-inset-left) + 5px)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+      {canFullscreen() && (
+        <Button
+          title={fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          icon={pixelartIcons.scale}
+          onClick={async () => goFullscreen(true)}
+        />
+      )}
       {/* the only action is saving a local world to browser memory: nothing to show on a server or an in-memory save */}
       {!fsStateSnap.inMemorySave && singleplayer && (
         <Button

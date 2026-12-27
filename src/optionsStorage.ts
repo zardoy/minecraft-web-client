@@ -65,6 +65,9 @@ const migrateOptions = (options: Partial<AppOptions & Record<string, any>>) => {
     options.rendererWorldPerformance = 'low-energy'
     delete options.lowMemoryMode
   }
+  // the music switch is gone, volume 0 turns music off
+  if (options.enableMusic === false) options.musicVolume = 0
+  delete options.enableMusic
   if (typeof options.multiplayerRenderDistance === 'number') {
     const mp = options.multiplayerRenderDistance
     options.renderDistance = Math.max(options.renderDistance!, mp)
