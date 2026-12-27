@@ -126,8 +126,8 @@ importers:
         specifier: ^10.0.12
         version: 10.1.6
       flying-squid:
-        specifier: npm:@zardoy/flying-squid@^0.0.163
-        version: '@zardoy/flying-squid@0.0.163(encoding@0.1.13)'
+        specifier: npm:@zardoy/flying-squid@^0.0.166
+        version: '@zardoy/flying-squid@0.0.166(encoding@0.1.13)'
       framer-motion:
         specifier: ^12.9.2
         version: 12.9.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -212,9 +212,6 @@ importers:
       react-select:
         specifier: ^5.8.0
         version: 5.10.1(@types/react@18.3.18)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      react-zoom-pan-pinch:
-        specifier: 3.4.4
-        version: 3.4.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       remark:
         specifier: ^15.0.1
         version: 15.0.1
@@ -3208,8 +3205,8 @@ packages:
     resolution: {integrity: sha512-6xm38yGVIa6mKm/DUCF2zFFJhERh/QWp1ufm4cNUvxsONBmfPg8uZ9pZBdOmF6qFGr/HlT6ABBkCSx/dlEtvWg==}
     engines: {node: '>=12 <14 || 14.2 - 14.9 || >14.10.0'}
 
-  '@zardoy/flying-squid@0.0.163':
-    resolution: {integrity: sha512-/PrkfUX0+6Hvpjl+leK8DWB6iXC/IfSBvhuJZJ82B152J39jcq2s+rdO8zCpOhTomChZIN6dR8zGohCxn955Kg==}
+  '@zardoy/flying-squid@0.0.166':
+    resolution: {integrity: sha512-eX0sL4K/HHa9OsoJoJzzFKNQAfd3VjmQKncVKO2JSkMg3r2QgXxiZ5Pm4n80v9mznVz2NdVppYh/HfMAktQQUw==}
     engines: {node: '>=8'}
     hasBin: true
 
@@ -6760,13 +6757,6 @@ packages:
     peerDependencies:
       react: ^18.2.0
       react-dom: ^16.8.0  || ^17.0.0
-
-  react-zoom-pan-pinch@3.4.4:
-    resolution: {integrity: sha512-lGTu7D9lQpYEQ6sH+NSlLA7gicgKRW8j+D/4HO1AbSV2POvKRFzdWQ8eI0r3xmOsl4dYQcY+teV6MhULeg1xBw==}
-    engines: {node: '>=8', npm: '>=5'}
-    peerDependencies:
-      react: ^18.2.0
-      react-dom: '*'
 
   react@18.3.1:
     resolution: {integrity: sha512-wS+hAgJShR0KhEvPJArfuPVN1+Hz1t0Y6n5jLrGQbkb4urgPE/0Rve+1kMB1v/oWgHgm4WIcV+i7F2pTVj+2iQ==}
@@ -11447,7 +11437,7 @@ snapshots:
       '@types/emscripten': 1.40.0
       tslib: 1.14.1
 
-  '@zardoy/flying-squid@0.0.163(encoding@0.1.13)':
+  '@zardoy/flying-squid@0.0.166(encoding@0.1.13)':
     dependencies:
       '@tootallnate/once': 2.0.0
       chalk: 5.4.1
@@ -15841,11 +15831,6 @@ snapshots:
       throttle-debounce: 3.0.1
       ts-easing: 0.2.0
       tslib: 2.8.1
-
-  react-zoom-pan-pinch@3.4.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
-    dependencies:
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
 
   react@18.3.1:
     dependencies:
