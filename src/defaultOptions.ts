@@ -121,7 +121,7 @@ export const defaultOptions = {
   autoSignEditor: true,
   wysiwygSignEditor: 'auto' as 'auto' | 'always' | 'never',
   showMinimap: 'never' as 'always' | 'singleplayer' | 'never',
-  minimapOptimizations: true,
+  waypointsInWorld: true,
   displayBossBars: true,
   disabledUiParts: [] as string[],
   neighborChunkUpdates: true,

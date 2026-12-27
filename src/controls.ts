@@ -810,10 +810,8 @@ contro.on('trigger', ({ command }) => {
   if (command !== 'ui.toggleMap') return
   const isActive = isGameActive(true)
   if (activeModalStack.at(-1)?.reactType === 'full-map') {
-    miscUiState.displayFullmap = false
     hideModal({ reactType: 'full-map' })
   } else if (isActive && !activeModalStack.length) {
-    miscUiState.displayFullmap = true
     showModal({ reactType: 'full-map' })
   }
 })
