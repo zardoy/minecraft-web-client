@@ -106,6 +106,8 @@ const HotbarInner = () => {
 
   useEffect(() => {
     const controller = new AbortController()
+    // the global `bot` is already undefined when this unmounts after an abrupt disconnect
+    const currentBot = bot
 
     const heldItemChanged = () => {
       if (!bot.inventory.slots?.[bot.quickBarSlot + 36]) {
@@ -117,7 +119,7 @@ const HotbarInner = () => {
       setItemKey(`${item.name}_split_${item.type}_split_${item.metadata}_split_${itemNbt}_split_${JSON.stringify(item['components'] ?? [])}`)
     }
     heldItemChanged() // initial call
-    bot.on('heldItemChanged' as any, heldItemChanged)
+    currentBot.on('heldItemChanged' as any, heldItemChanged)
 
     document.addEventListener('wheel', (e) => {
       if (!isInRealGameSession()) return
@@ -149,7 +151,7 @@ const HotbarInner = () => {
 
     return () => {
       controller.abort()
-      bot.off('heldItemChanged' as any, heldItemChanged)
+      currentBot.off('heldItemChanged' as any, heldItemChanged)
       appViewer.resourcesManager.off('assetsTexturesUpdated', refresh)
       appViewer.resourcesManager.off('assetsInventoryReady', refresh)
     }
@@ -201,9 +203,11 @@ const HotbarInner = () => {
 export default () => {
   const [gameMode, setGameMode] = useState(bot.game?.gameMode ?? 'creative')
   useEffect(() => {
-    const onGame = () => setGameMode(bot.game.gameMode)
-    bot.on('game', onGame)
-    return () => { bot.off('game', onGame) }
+    // the global `bot` is already undefined when this unmounts after an abrupt disconnect
+    const currentBot = bot
+    const onGame = () => setGameMode(currentBot.game.gameMode)
+    currentBot.on('game', onGame)
+    return () => { currentBot.off('game', onGame) }
   }, [])
   return gameMode === 'spectator' ? null : <HotbarInner />
 }

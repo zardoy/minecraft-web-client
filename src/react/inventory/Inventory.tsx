@@ -30,9 +30,11 @@ export const Inventory = () => {
   const [gameMode, setGameMode] = useState(bot.game?.gameMode ?? '')
 
   useEffect(() => {
-    const onGame = () => setGameMode(bot.game.gameMode)
-    bot.on('game', onGame)
-    return () => { bot.removeListener('game', onGame) }
+    // the global `bot` is already undefined when this unmounts after an abrupt disconnect
+    const currentBot = bot
+    const onGame = () => setGameMode(currentBot.game.gameMode)
+    currentBot.on('game', onGame)
+    return () => { currentBot.removeListener('game', onGame) }
   }, [])
 
   const modalStack = useSnapshot(activeModalStack) as Array<{ reactType: string }>
