@@ -12,7 +12,6 @@ import { options, watchValue } from './optionsStorage'
 import { reloadChunks } from './utils'
 import { miscUiState } from './globalState'
 import { isCypress } from './standaloneUtils'
-import { isSafari } from './react/utils'
 
 subscribeKey(options, 'renderDistance', reloadChunks)
 
@@ -33,7 +32,6 @@ window.matchMedia('(pointer: coarse)').addEventListener('change', (e) => {
 /** happens once */
 export const watchOptionsAfterViewerInit = () => {
   subscribeRendererOptions(appViewer, options, {
-    isSafari,
     isCypress: isCypress(),
     onRegisterFocusHandlers ({ onFocus, onBlur }) {
       window.addEventListener('focus', onFocus)

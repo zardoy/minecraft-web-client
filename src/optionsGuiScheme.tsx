@@ -457,7 +457,6 @@ export const settingsTabs: SettingsTab[] = [
       { option: 'renderDebug', text: 'Debug Overlay', tooltip: 'Frame rate and renderer numbers in the corner.' },
       custom('Frame Limit', () => <FrameLimitRow />, 'fps vsync'),
       { option: 'backgroundRendering', text: 'Background FPS Limit', tooltip: 'Frame rate while the tab is not focused. "No" keeps the full rate.' },
-      { option: 'rendererMesher' },
       { section: 'Effects' },
       visualPresetRow,
       custom('Detected Device', () => <DetectedDeviceRow />, 'gpu tier low-end weak phone performance'),

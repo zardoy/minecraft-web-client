@@ -78,7 +78,7 @@ describe('buildPerfReport', () => {
       t: 123.4,
       phase: 2,
       device: { gpu: 'ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)', cpuTier: 3, ramGb: 8, cores: 8, pixelRatio: 2, screenW: 1512, screenH: 982, canvasW: 3024, canvasH: 1964, touch: false },
-      settings: { renderDistance: 6, newVersionsLighting: true, clientLighting: true, smoothLighting: true, animatedTextures: 'smooth', sunShadows: true, wavingFoliage: true, rendererMesher: 'wasm' },
+      settings: { renderDistance: 6, newVersionsLighting: true, clientLighting: true, smoothLighting: true, animatedTextures: 'smooth', sunShadows: true, wavingFoliage: true },
       stages: { prepMs: 4200, loginMs: 900, chunksMs: 5100, chunksTotal: 169 },
       summary: new FrameStats().summary(),
       window: { phase: 2, fps: 58.5, p95Ms: 22, stutters100: 0 }

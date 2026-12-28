@@ -13,7 +13,7 @@ const EXTRA_DIST_FILES = ['threeWorker.js', 'threeWorker.js.map'] as const
 
 /**
  * Copy renderer worker artifacts into a web-client `dist`.
- * Mesher/owner scripts come from `MESHER_DIST_FILES` (single source of truth).
+ * The scripts of the world and mesh workers come from `MESHER_DIST_FILES` (single source of truth).
  * `threeWorker.js` and the wasm binary live outside that list.
  */
 export async function copyMesherArtifacts (opts: CopyMesherArtifactsOptions): Promise<string[]> {

@@ -50,7 +50,9 @@ exports.getSwAdditionalEntries = () => {
         '*.ttf',
         '*.png',
         '*.woff',
-        'mesher.js',
+        'worldWorker.js',
+        'mesherWasm.js',
+        'wasm_mesher_bg.wasm',
         'manifest.json',
         'worldSaveWorker.js',
         `textures/entity/squid/squid.png`,
@@ -60,7 +62,9 @@ exports.getSwAdditionalEntries = () => {
     ]
     const filesNeedsCacheKey = [
         'index.html',
-        'mesher.js',
+        'worldWorker.js',
+        'mesherWasm.js',
+        'wasm_mesher_bg.wasm',
         'worldSaveWorker.js',
     ]
     const output = []

@@ -7,12 +7,12 @@ import { copyMesherArtifacts } from '../scripts/copyMesherWorkers'
 
 /**
  * Break this test would catch: web-client copies a handwritten worker list
- * and omits lightOwnerWorker.js (HTTP 404 on /lightOwnerWorker.js).
+ * and omits worldWorker.js (HTTP 404 on /worldWorker.js).
  * Source-text checks are not enough — this runs the real copy helper.
  */
 describe('copyMesherArtifacts', () => {
-  it('copies every MESHER_DIST_FILES basename including lightOwnerWorker.js', async () => {
-    expect(MESHER_DIST_FILES).toContain('lightOwnerWorker.js')
+  it('copies every MESHER_DIST_FILES basename including worldWorker.js', async () => {
+    expect(MESHER_DIST_FILES).toContain('worldWorker.js')
 
     const mesherDistDir = await mkdtemp(join(tmpdir(), 'mesher-dist-'))
     const outDir = await mkdtemp(join(tmpdir(), 'web-client-dist-'))
@@ -31,8 +31,8 @@ describe('copyMesherArtifacts', () => {
       wasmPath
     })
 
-    expect(copied.some(path => path.endsWith('lightOwnerWorker.js'))).toBe(true)
-    expect(await readFile(join(outDir, 'lightOwnerWorker.js'), 'utf8')).toBe('// lightOwnerWorker.js\n')
+    expect(copied.some(path => path.endsWith('worldWorker.js'))).toBe(true)
+    expect(await readFile(join(outDir, 'worldWorker.js'), 'utf8')).toBe('// worldWorker.js\n')
     for (const name of MESHER_DIST_FILES) {
       expect(await readFile(join(outDir, name), 'utf8')).toBe(`// ${name}\n`)
     }
@@ -40,7 +40,7 @@ describe('copyMesherArtifacts', () => {
     expect(await readFile(join(outDir, 'wasm_mesher_bg.wasm'), 'utf8')).toBe('wasm-bytes')
   })
 
-  it('still copies lightOwnerWorker.js when threeWorker.js is missing', async () => {
+  it('still copies worldWorker.js when threeWorker.js is missing', async () => {
     const mesherDistDir = await mkdtemp(join(tmpdir(), 'mesher-dist-'))
     const outDir = await mkdtemp(join(tmpdir(), 'web-client-dist-'))
     await mkdir(outDir, { recursive: true })
@@ -50,6 +50,6 @@ describe('copyMesherArtifacts', () => {
 
     await copyMesherArtifacts({ mesherDistDir, outDir })
 
-    expect(await readFile(join(outDir, 'lightOwnerWorker.js'), 'utf8')).toBe('lightOwnerWorker.js')
+    expect(await readFile(join(outDir, 'worldWorker.js'), 'utf8')).toBe('worldWorker.js')
   })
 })
