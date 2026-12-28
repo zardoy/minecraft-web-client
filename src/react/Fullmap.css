@@ -1,13 +1,87 @@
-
-.map {
-  width: 70% !important;
-  height: 80% !important;
-  border: 1px solid black;
+.full-map {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
 }
 
-@media (max-width: 500px) {
-  .map {
-    width: 100% !important;
-    height: 100% !important;
-  }
+.full-map > canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: crosshair;
+}
+
+.full-map-ui {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: calc(100% / var(--guiScale));
+  height: calc(100% / var(--guiScale));
+  transform: scale(var(--guiScale));
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.full-map-text {
+  position: absolute;
+  bottom: max(4px, env(safe-area-inset-bottom));
+  left: max(5px, env(safe-area-inset-left));
+  font-size: 8px;
+  line-height: 10px;
+  text-shadow: 1px 1px #000;
+}
+
+.full-map-hint {
+  font-size: 7px;
+  color: #bbb;
+}
+
+.full-map-buttons {
+  position: absolute;
+  top: max(4px, env(safe-area-inset-top));
+  right: max(4px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  pointer-events: auto;
+}
+
+.waypoint-editor {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.4);
+  pointer-events: auto;
+}
+
+.waypoint-editor form {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 8px;
+  font-size: 9px;
+  background: rgba(0, 0, 0, 0.8);
+  border: 1px solid #555;
+}
+
+.waypoint-editor form > div:not([class]),
+.waypoint-editor label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+
+.waypoint-editor form > label {
+  justify-content: flex-start;
+}
+
+.waypoint-editor-title {
+  text-align: center;
+  font-size: 10px;
 }

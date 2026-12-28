@@ -126,8 +126,8 @@ importers:
         specifier: ^10.0.12
         version: 10.1.6
       flying-squid:
-        specifier: npm:@zardoy/flying-squid@^0.0.160
-        version: '@zardoy/flying-squid@0.0.160(encoding@0.1.13)'
+        specifier: npm:@zardoy/flying-squid@^0.0.166
+        version: '@zardoy/flying-squid@0.0.166(encoding@0.1.13)'
       framer-motion:
         specifier: ^12.9.2
         version: 12.9.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -162,8 +162,8 @@ importers:
         specifier: github:PrismarineJS/node-minecraft-protocol#master
         version: https://codeload.github.com/PrismarineJS/node-minecraft-protocol/tar.gz/dacf62ef40cc559429537a303ac246ee9cede175(patch_hash=09462c5aa19586a0c2b55f33724cda3e415281669f5b11f7d3c8470e9eea7b99)(encoding@0.1.13)
       minecraft-renderer:
-        specifier: ^0.1.157
-        version: 0.1.157(@types/react@18.3.18)(contro-max@0.1.12(typescript@5.5.4))(mc-assets@0.2.91)(minecraft-data@3.117.0)(react@18.3.1)(three@0.188.0)
+        specifier: ^0.1.160
+        version: 0.1.160(@types/react@18.3.18)(contro-max@0.1.12(typescript@5.5.4))(mc-assets@0.2.91)(minecraft-data@3.117.0)(react@18.3.1)(three@0.188.0)
       mineflayer-item-map-downloader:
         specifier: github:zardoy/mineflayer-item-map-downloader
         version: https://codeload.github.com/zardoy/mineflayer-item-map-downloader/tar.gz/a8d210ecdcf78dd082fa149a96e1612cc9747824(patch_hash=a731ebbace2d8790c973ab3a5ba33494a6e9658533a9710dd8ba36f86db061ad)(encoding@0.1.13)
@@ -212,9 +212,6 @@ importers:
       react-select:
         specifier: ^5.8.0
         version: 5.10.1(@types/react@18.3.18)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
-      react-zoom-pan-pinch:
-        specifier: 3.4.4
-        version: 3.4.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       remark:
         specifier: ^15.0.1
         version: 15.0.1
@@ -358,8 +355,8 @@ importers:
         specifier: ^0.2.91
         version: 0.2.91
       minecraft-worldgen:
-        specifier: ^0.1.7
-        version: 0.1.7
+        specifier: ^0.1.9
+        version: 0.1.9
       mineflayer:
         specifier: github:zardoy/mineflayer#gen-the-master
         version: https://codeload.github.com/zardoy/mineflayer/tar.gz/b8ed1f7e4b0dc13ce0565fa8fbcaef7325f1a17a(encoding@0.1.13)
@@ -3208,8 +3205,8 @@ packages:
     resolution: {integrity: sha512-6xm38yGVIa6mKm/DUCF2zFFJhERh/QWp1ufm4cNUvxsONBmfPg8uZ9pZBdOmF6qFGr/HlT6ABBkCSx/dlEtvWg==}
     engines: {node: '>=12 <14 || 14.2 - 14.9 || >14.10.0'}
 
-  '@zardoy/flying-squid@0.0.160':
-    resolution: {integrity: sha512-AINDf213XSrZqNGoHzaSxg2NnhU2wUwGngKdMQ3nG9ZW0cI01PLIIk9/T+4rJ5Y8bo0yUbP1b9+ou07m/VYS8A==}
+  '@zardoy/flying-squid@0.0.166':
+    resolution: {integrity: sha512-eX0sL4K/HHa9OsoJoJzzFKNQAfd3VjmQKncVKO2JSkMg3r2QgXxiZ5Pm4n80v9mznVz2NdVppYh/HfMAktQQUw==}
     engines: {node: '>=8'}
     hasBin: true
 
@@ -3942,15 +3939,6 @@ packages:
 
   debug@4.4.0:
     resolution: {integrity: sha512-6WTZ/IxCY/T6BALoZHaE4ctp9xm+Z5kY/pzYaCHRFeyVhojxlrm+46y68HA6hr0TcwEssoxNiDEUJQjfPZ/RYA==}
-    engines: {node: '>=6.0'}
-    peerDependencies:
-      supports-color: '*'
-    peerDependenciesMeta:
-      supports-color:
-        optional: true
-
-  debug@4.4.1:
-    resolution: {integrity: sha512-KcKCqiftBJcZr++7ykoDIEwSa3XWowTfNPo92BYxjXiyYEVrUQh2aLyhxBCwww+heortUFxEJYcRzosstTEBYQ==}
     engines: {node: '>=6.0'}
     peerDependencies:
       supports-color: '*'
@@ -5803,8 +5791,8 @@ packages:
     version: 1.68.0
     engines: {node: '>=22'}
 
-  minecraft-renderer@0.1.157:
-    resolution: {integrity: sha512-QNcwdWOoSxgicFb+V+W+H3LxFhha6XxUqjzO5/EXJyuqK0R6vL/FtesaSA5B7J/HXUR9tRHf09u9Y8+Zyafr4A==}
+  minecraft-renderer@0.1.160:
+    resolution: {integrity: sha512-nrGA4OHH5P70YlPcMPrMaSqkifbPZOcX/7SN9VSdkC2qgm0lO/VZS9gR3ywTImGrZQph7RGg5HftjfrkcxJTjA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
     peerDependencies:
       contro-max: '*'
@@ -5819,8 +5807,8 @@ packages:
       minecraft-data:
         optional: true
 
-  minecraft-worldgen@0.1.7:
-    resolution: {integrity: sha512-VjaKP7HbfiwXWP/Q4tml9VDThUuj93AL6eyz1uKp2Y0OI4hjQFkYahp88I6xTy3klPh6OfqPyiwjuP72gxuV0w==}
+  minecraft-worldgen@0.1.9:
+    resolution: {integrity: sha512-9u0YV+6Ps7yQ735JTcMsV4J20287n8W07efEzf+uT2xSopUIJUp86zPj3BGgHHSdFOtVQbgG+M9X6q4Ns0K+0g==}
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -6760,13 +6748,6 @@ packages:
     peerDependencies:
       react: ^18.2.0
       react-dom: ^16.8.0  || ^17.0.0
-
-  react-zoom-pan-pinch@3.4.4:
-    resolution: {integrity: sha512-lGTu7D9lQpYEQ6sH+NSlLA7gicgKRW8j+D/4HO1AbSV2POvKRFzdWQ8eI0r3xmOsl4dYQcY+teV6MhULeg1xBw==}
-    engines: {node: '>=8', npm: '>=5'}
-    peerDependencies:
-      react: ^18.2.0
-      react-dom: '*'
 
   react@18.3.1:
     resolution: {integrity: sha512-wS+hAgJShR0KhEvPJArfuPVN1+Hz1t0Y6n5jLrGQbkb4urgPE/0Rve+1kMB1v/oWgHgm4WIcV+i7F2pTVj+2iQ==}
@@ -8323,7 +8304,7 @@ snapshots:
       '@babel/traverse': 7.26.9
       '@babel/types': 7.26.9
       convert-source-map: 2.0.0
-      debug: 4.4.0
+      debug: 4.4.3
       gensync: 1.0.0-beta.2
       json5: 2.2.3
       semver: 6.3.1
@@ -9000,7 +8981,7 @@ snapshots:
       '@babel/parser': 7.26.9
       '@babel/template': 7.26.9
       '@babel/types': 7.26.9
-      debug: 4.4.1
+      debug: 4.4.3
       globals: 11.12.0
     transitivePeerDependencies:
       - supports-color
@@ -9345,7 +9326,7 @@ snapshots:
   '@eslint/eslintrc@2.1.4':
     dependencies:
       ajv: 6.12.6
-      debug: 4.4.0
+      debug: 4.4.3
       espree: 9.6.1
       globals: 13.24.0
       ignore: 5.3.2
@@ -9396,7 +9377,7 @@ snapshots:
   '@humanwhocodes/config-array@0.13.0':
     dependencies:
       '@humanwhocodes/object-schema': 2.0.3
-      debug: 4.4.0
+      debug: 4.4.3
       minimatch: 3.1.2
     transitivePeerDependencies:
       - supports-color
@@ -11206,7 +11187,7 @@ snapshots:
       '@typescript-eslint/type-utils': 6.1.0(eslint@8.57.1)(typescript@5.5.4)
       '@typescript-eslint/utils': 6.1.0(eslint@8.57.1)(typescript@5.5.4)
       '@typescript-eslint/visitor-keys': 6.1.0
-      debug: 4.4.0
+      debug: 4.4.3
       eslint: 8.57.1
       graphemer: 1.4.0
       ignore: 5.3.2
@@ -11225,7 +11206,7 @@ snapshots:
       '@typescript-eslint/types': 6.21.0
       '@typescript-eslint/typescript-estree': 6.21.0(typescript@5.5.4)
       '@typescript-eslint/visitor-keys': 6.21.0
-      debug: 4.4.0
+      debug: 4.4.3
       eslint: 8.57.1
     optionalDependencies:
       typescript: 5.5.4
@@ -11447,7 +11428,7 @@ snapshots:
       '@types/emscripten': 1.40.0
       tslib: 1.14.1
 
-  '@zardoy/flying-squid@0.0.160(encoding@0.1.13)':
+  '@zardoy/flying-squid@0.0.166(encoding@0.1.13)':
     dependencies:
       '@tootallnate/once': 2.0.0
       chalk: 5.4.1
@@ -11458,7 +11439,7 @@ snapshots:
       mc-bridge: 0.1.3(minecraft-data@3.117.0)
       minecraft-data: 3.117.0
       minecraft-protocol: https://codeload.github.com/PrismarineJS/node-minecraft-protocol/tar.gz/dacf62ef40cc559429537a303ac246ee9cede175(patch_hash=09462c5aa19586a0c2b55f33724cda3e415281669f5b11f7d3c8470e9eea7b99)(encoding@0.1.13)
-      minecraft-worldgen: 0.1.7
+      minecraft-worldgen: 0.1.9
       mkdirp: 2.1.6
       node-gzip: 1.1.2
       node-rsa: 1.1.1
@@ -12376,10 +12357,6 @@ snapshots:
     dependencies:
       ms: 2.1.3
 
-  debug@4.4.1:
-    dependencies:
-      ms: 2.1.3
-
   debug@4.4.3:
     dependencies:
       ms: 2.1.3
@@ -12826,7 +12803,7 @@ snapshots:
 
   esbuild-register@3.6.0(esbuild@0.18.20):
     dependencies:
-      debug: 4.4.1
+      debug: 4.4.3
       esbuild: 0.18.20
     transitivePeerDependencies:
       - supports-color
@@ -14673,7 +14650,7 @@ snapshots:
       - encoding
       - supports-color
 
-  minecraft-renderer@0.1.157(@types/react@18.3.18)(contro-max@0.1.12(typescript@5.5.4))(mc-assets@0.2.91)(minecraft-data@3.117.0)(react@18.3.1)(three@0.188.0):
+  minecraft-renderer@0.1.160(@types/react@18.3.18)(contro-max@0.1.12(typescript@5.5.4))(mc-assets@0.2.91)(minecraft-data@3.117.0)(react@18.3.1)(three@0.188.0):
     dependencies:
       '@tweenjs/tween.js': 20.0.3
       '@types/events': 3.0.3
@@ -14703,7 +14680,7 @@ snapshots:
       - react
       - supports-color
 
-  minecraft-worldgen@0.1.7:
+  minecraft-worldgen@0.1.9:
     dependencies:
       adm-zip: 0.5.16
       prismarine-nbt: 2.8.0
@@ -15386,8 +15363,6 @@ snapshots:
     dependencies:
       prismarine-nbt: 2.8.0
       prismarine-registry: 1.12.0
-    transitivePeerDependencies:
-      - supports-color
 
   prismarine-nbt@2.7.0:
     dependencies:
@@ -15415,7 +15390,7 @@ snapshots:
 
   prismarine-realms@1.3.2(encoding@0.1.13):
     dependencies:
-      debug: 4.4.0
+      debug: 4.4.3
       node-fetch: 2.7.0(encoding@0.1.13)
     transitivePeerDependencies:
       - encoding
@@ -15452,6 +15427,8 @@ snapshots:
       prismarine-item: 1.18.0
       prismarine-registry: 1.12.0
       typed-emitter: 2.1.0
+    transitivePeerDependencies:
+      - supports-color
 
   prismarine-world@https://codeload.github.com/zardoy/prismarine-world/tar.gz/ec743430b8fe4b2240ec4881da05d454ee5c6c20:
     dependencies:
@@ -15843,11 +15820,6 @@ snapshots:
       throttle-debounce: 3.0.1
       ts-easing: 0.2.0
       tslib: 2.8.1
-
-  react-zoom-pan-pinch@3.4.4(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
-    dependencies:
-      react: 18.3.1
-      react-dom: 18.3.1(react@18.3.1)
 
   react@18.3.1:
     dependencies:
@@ -17172,7 +17144,7 @@ snapshots:
   vite-node@0.34.6(@types/node@22.13.9)(terser@5.39.0):
     dependencies:
       cac: 6.7.14
-      debug: 4.4.0
+      debug: 4.4.3
       mlly: 1.7.4
       pathe: 1.1.2
       picocolors: 1.1.1

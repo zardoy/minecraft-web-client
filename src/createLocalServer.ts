@@ -8,6 +8,8 @@ const { createMCServer } = require('flying-squid/dist')
 
 /** world types flying-squid generates with the noise generator (Create World sends `default`) */
 const NOISE_GENERATION_ALIASES = new Set(['noise', 'default', 'diamond_square'])
+/** world types that are a preset of the noise generator. The server saves the preset with the world */
+const NOISE_GENERATION_PRESETS = new Set(['classic'])
 
 /**
  * Chunk generation of the noise generator runs in Web Workers (otherwise it blocks the main thread: ~100-600 ms per chunk).
@@ -17,7 +19,9 @@ const NOISE_GENERATION_ALIASES = new Set(['noise', 'default', 'diamond_square'])
 const withWorldgenWorkers = (serverOptions) => {
   const rawGen = serverOptions.generation
   // without this a world made in Create World ('default') generated every chunk on the main thread: 0.5-2 s freezes while moving
-  const gen = rawGen && NOISE_GENERATION_ALIASES.has(rawGen.name) ? { ...rawGen, name: 'noise' } : rawGen
+  const gen = rawGen && NOISE_GENERATION_ALIASES.has(rawGen.name) ? { ...rawGen, name: 'noise' }
+    : rawGen && NOISE_GENERATION_PRESETS.has(rawGen.name) ? { ...rawGen, name: 'noise', options: { ...rawGen.options, preset: rawGen.name } }
+      : rawGen
   if (gen !== rawGen) serverOptions = { ...serverOptions, generation: gen }
   if (!isWorldgenWorkerAvailable()) return serverOptions
   // debugging override: ?worldgenWorkers=N (0 = generate on the main thread)
