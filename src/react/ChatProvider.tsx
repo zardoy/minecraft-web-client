@@ -10,6 +10,7 @@ import { lastConnectOptions } from '../appStatus'
 import { createLoginPromptDebouncer, detectLoginPrompt, isLoginMonitorActive, monitorLoginAttempt, runAuthFlow } from '../core/authModal'
 import { displayClientChat } from '../botUtils'
 import Chat, { Message } from './Chat'
+import { fetchServerCompletions } from './commandCompletions'
 import { useIsModalActive } from './utilsApp'
 import { findServerPassword, getServerIndex, saveServerPassword } from './serversStorage'
 import { showAutoFillLoginModal } from './AutoFillLoginModal'
@@ -218,14 +219,7 @@ const ChatProviderBase = () => {
       }}
       fetchCompletionItems={async (triggerKind, completeValue) => {
         if ((triggerKind === 'explicit' || options.autoRequestCompletions)) {
-          let items = [] as string[]
-          try {
-            items = await bot.tabComplete(completeValue, true, true)
-          } catch (err) { }
-          if (typeof items[0] === 'object') {
-          // @ts-expect-error
-            if (items[0].match) items = items.map(i => i.match)
-          }
+          let items = await fetchServerCompletions(completeValue)
           if (completeValue === '/') {
             if (!items[0]?.startsWith('/')) {
             // normalize
