@@ -23,11 +23,15 @@ export const appGraphicBackends = [
   ...(process.env.SINGLE_FILE_BUILD_MODE ? [] : [createGraphicsBackendOffThread]),
 ]
 
+/** WebGPU lost its device: WebGL until the page is reloaded, whatever the setting says. */
+let isWebgpuLost = false
+
 export const getCurrentGraphicsBackend = () => {
   const saved = options.activeRenderer
   const found = appGraphicBackends.find(backend => backend.id === saved)
   // settings are shared between builds on sibling subdomains, so the saved renderer may not exist in this one (e.g. webgpu)
-  const backend = found ?? appGraphicBackends[0]
+  const chosen = found ?? appGraphicBackends[0]
+  const backend = isWebgpuLost && !chosen.id.startsWith('threejs') ? createGraphicsBackendSingleThread : chosen
   return {
     id: backend.id,
     name: backend.displayName ?? backend.id,
@@ -50,6 +54,31 @@ const loadBackend = async () => {
 }
 window.loadBackend = loadBackend
 
+const restartWorldRenderer = async () => {
+  if (appViewer.currentDisplay !== 'world' || !bot) return
+  appViewer.resetBackend(true)
+  await loadBackend()
+  const { renderDistance } = options
+  await appViewer.startWithBot(bot, renderDistance)
+  // the new world view sends its render distance and the loaded chunks only from init (same as on join)
+  void appViewer.worldView?.init(bot.entity.position, bot)
+}
+
+/**
+ * The graphics driver crashed or was reset (WebGPU): the picture would stay frozen, so the game goes on in WebGL. Not in WebGPU again: in
+ * Chrome that crashed the whole tab (tested by crashing its GPU process).
+ */
+const recoverGraphics = async (reason: string) => {
+  console.warn('The graphics device was lost, using WebGL from here on:', reason)
+  // phones take it away in the background
+  if (document.visibilityState === 'hidden') {
+    await new Promise(resolve => { document.addEventListener('visibilitychange', resolve, { once: true }) })
+  }
+  isWebgpuLost = true
+  await restartWorldRenderer()
+  showNotification('Switched to WebGL', 'The graphics driver was reset. Reload the page to use WebGPU again')
+}
+
 export const appLoadBackend = async () => {
   if (process.env.SINGLE_FILE_BUILD_MODE) {
     const unsub = subscribeKey(miscUiState, 'fsReady', () => {
@@ -69,15 +98,11 @@ export const appLoadBackend = async () => {
 
   // reset backend when renderer changes
   subscribeKey(options, 'activeRenderer', async () => {
-    if (appViewer.currentDisplay === 'world' && bot) {
-      appViewer.resetBackend(true)
-      await loadBackend()
-      const { renderDistance } = options
-      await appViewer.startWithBot(bot, renderDistance)
-      // the new world view sends its render distance and the loaded chunks only from init (same as on join)
-      void appViewer.worldView?.init(bot.entity.position, bot)
-    }
+    await restartWorldRenderer()
   })
+  appViewer.onGraphicsLost = reason => {
+    void recoverGraphics(reason)
+  }
 }
 
 const animLoop = () => {
