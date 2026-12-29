@@ -27,6 +27,10 @@ appViewer.onWorldStart = () => {
 
   if (appViewer.worldView) {
     watchOptionsAfterWorldViewInit(appViewer.worldView)
+    // land beyond the render distance that nobody has loaded yet: only the world generator of a local server can tell what it looks like
+    appViewer.worldView.landGenerator = async chunks => {
+      return localServer?.players.find(player => player.username === bot.username)?.world.land?.(chunks)
+    }
   }
 }
 
