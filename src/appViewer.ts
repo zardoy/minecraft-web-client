@@ -246,6 +246,11 @@ const connectAppWorldViewToBot = () => {
     }
   })
 
+  // the text of a sign can come after its block; mineflayer listens too and has it in the world by now
+  bot._client.on('tile_entity_data', ({ location }) => {
+    appViewer.worldView?.sendBlockEntities([`${location.x},${location.y},${location.z}`])
+  })
+
   for (const [evt, listener] of Object.entries(eventListeners)) {
     bot.on(evt as any, listener)
   }
