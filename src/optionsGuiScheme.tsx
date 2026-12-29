@@ -465,6 +465,7 @@ export const settingsTabs: SettingsTab[] = [
       { section: 'World' },
       { option: 'animatedTextures' },
       { option: 'chunkFadeMs' },
+      { option: 'farLandDistance' },
       { option: 'cloudsRendering' },
       { option: 'starfieldRendering' },
       { option: 'renderEars', text: 'Deadmau5 Ears', tooltip: 'Render ears for all players whose skin has them. Turn it off if some skins show ears that should not be there (skins made for other games draw that part of the texture wrong).' },
