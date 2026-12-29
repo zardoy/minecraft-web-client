@@ -3,7 +3,9 @@
 interface CssExports {
   body: string;
   command: string;
+  commandRow: string;
   commandWrap: string;
+  commandWrapped: string;
   completion: string;
   completionActive: string;
   completions: string;
@@ -13,13 +15,16 @@ interface CssExports {
   header: string;
   hint: string;
   output: string;
-  outputLabel: string;
   panel: string;
+  panelWide: string;
   place: string;
+  pressed: string;
   root: string;
   row: string;
   rowControl: string;
   rowLabel: string;
+  title: string;
+  typeRow: string;
 }
 declare const cssExports: CssExports;
 export default cssExports;

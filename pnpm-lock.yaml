@@ -126,8 +126,8 @@ importers:
         specifier: ^10.0.12
         version: 10.1.6
       flying-squid:
-        specifier: npm:@zardoy/flying-squid@^0.0.172
-        version: '@zardoy/flying-squid@0.0.172(encoding@0.1.13)'
+        specifier: npm:@zardoy/flying-squid@^0.0.173
+        version: '@zardoy/flying-squid@0.0.173(encoding@0.1.13)'
       framer-motion:
         specifier: ^12.9.2
         version: 12.9.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3147,8 +3147,8 @@ packages:
     resolution: {integrity: sha512-6xm38yGVIa6mKm/DUCF2zFFJhERh/QWp1ufm4cNUvxsONBmfPg8uZ9pZBdOmF6qFGr/HlT6ABBkCSx/dlEtvWg==}
     engines: {node: '>=12 <14 || 14.2 - 14.9 || >14.10.0'}
 
-  '@zardoy/flying-squid@0.0.172':
-    resolution: {integrity: sha512-tAQwtNVjpZQ/ZH2mUDju1AbeoYCLUaZScnb16JKyLvzHSzplfhI/wdRMgVyl85xnGmu7TWM2EUs9+KUNlZzB+w==}
+  '@zardoy/flying-squid@0.0.173':
+    resolution: {integrity: sha512-J9Bxf73eqhxxbdFzRHgIj9HgXAzcz6XeKqChPx86Ee/Z8l4IaQ6OV9XXpO0uDYoGqTvxbF8Yf7SAyXeT+V3fzA==}
     engines: {node: '>=8'}
     hasBin: true
 
@@ -11152,7 +11152,7 @@ snapshots:
       '@types/emscripten': 1.40.0
       tslib: 1.14.1
 
-  '@zardoy/flying-squid@0.0.172(encoding@0.1.13)':
+  '@zardoy/flying-squid@0.0.173(encoding@0.1.13)':
     dependencies:
       '@tootallnate/once': 2.0.0
       chalk: 5.4.1
@@ -15043,8 +15043,6 @@ snapshots:
     dependencies:
       prismarine-nbt: 2.8.0
       prismarine-registry: 1.12.0
-    transitivePeerDependencies:
-      - supports-color
 
   prismarine-nbt@2.7.0:
     dependencies:
