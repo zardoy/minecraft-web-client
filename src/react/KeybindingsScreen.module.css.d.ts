@@ -12,7 +12,6 @@ interface CssExports {
   embedded: string;
   embeddedEmpty: string;
   embeddedHeader: string;
-  embeddedNote: string;
   group: string;
   'group-category': string;
   groupCategory: string;
