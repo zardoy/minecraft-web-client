@@ -9,8 +9,7 @@ import childProcess from 'child_process'
 import fs from 'fs'
 import fsExtra from 'fs-extra'
 import { promisify } from 'util'
-import { generateSW } from 'workbox-build'
-import { getSwAdditionalEntries } from './scripts/build'
+import { generateServiceWorker } from './scripts/serviceWorker/generate'
 import { appAndRendererSharedConfig } from './rsbuildSharedConfig'
 import { genLargeDataAliases } from './scripts/genLargeDataAliases'
 // @ts-ignore
@@ -53,7 +52,8 @@ const buildDisplayDate = `${String(buildTime.getDate()).padStart(2, '0')}.${Stri
 const minecraftRendererVersion = require('minecraft-renderer/package.json').version as string
 
 const dev = process.env.NODE_ENV === 'development'
-const disableServiceWorker = process.env.DISABLE_SERVICE_WORKER === 'true'
+// off by default: a self-hosted copy should show a new build right away, without anything saved in the browser
+const enableServiceWorker = process.env.ENABLE_SERVICE_WORKER === 'true'
 
 let releaseTag
 let releaseLink
@@ -212,7 +212,7 @@ const appConfig = defineConfig({
             'process.env.RELEASE_TAG': JSON.stringify(releaseTag),
             'process.env.RELEASE_LINK': JSON.stringify(releaseLink),
             'process.env.RELEASE_CHANGELOG': JSON.stringify(releaseChangelog),
-            'process.env.DISABLE_SERVICE_WORKER': JSON.stringify(disableServiceWorker),
+            'process.env.ENABLE_SERVICE_WORKER': JSON.stringify(enableServiceWorker),
             'process.env.INLINED_APP_CONFIG': JSON.stringify(configSource === 'BUNDLED' ? configJson : null),
             'process.env.ENABLE_COOKIE_STORAGE': JSON.stringify(process.env.ENABLE_COOKIE_STORAGE || true),
             'process.env.COOKIE_STORAGE_PREFIX': JSON.stringify(process.env.COOKIE_STORAGE_PREFIX || ''),
@@ -383,21 +383,15 @@ const appConfig = defineConfig({
                             // write output file size
                             console.log('single file size', (fs.statSync(singleBuildHtml).size / 1024 / 1024).toFixed(2), 'mb')
                         } else {
-                            if (!disableServiceWorker) {
-                            const { count, size, warnings } = await generateSW({
-                                    // dontCacheBustURLsMatching: [new RegExp('...')],
-                                    globDirectory: 'dist',
-                                    skipWaiting: true,
-                                    clientsClaim: true,
-                                    additionalManifestEntries: getSwAdditionalEntries(),
-                                    globPatterns: [],
-                                    swDest: './dist/service-worker.js',
-                                })
-                            }
+                            generateServiceWorker('./dist', enableServiceWorker)
                         }
                     })
                 }
-                build.onBeforeStartDevServer(() => prep())
+                build.onBeforeStartDevServer(async () => {
+                    await prep()
+                    // a production build served on this port before could have left its worker in the browser
+                    generateServiceWorker('./dist', false)
+                })
             },
         },
     ],
