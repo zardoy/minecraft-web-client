@@ -3,6 +3,7 @@ import { UserError } from '../mineflayer/userError'
 
 /** Structured reason so logs / support can tell fetch vs worker vs ping failures apart. */
 export type MesherWorkerPreloadFailure =
+  | { phase: 'wasm'; code: 'unavailable'; detail: string }
   | { phase: 'fetch'; code: 'timeout' | 'network' | 'bad-status'; status?: number; detail?: string }
   | { phase: 'fetch'; code: 'invalid-body'; hint: 'empty' | 'html' }
   | { phase: 'worker'; code: 'construct-failed'; message: string }
@@ -37,11 +38,26 @@ type PreloadOptions = {
   pingTimeoutMs?: number
 }
 
+/** The world and its light are WebAssembly, without it no block would ever appear. */
+export function checkWebAssembly () {
+  try {
+    // the smallest module there is. Also fails where the rules of the site (CSP) do not allow it
+    // eslint-disable-next-line no-new
+    new WebAssembly.Module(Uint8Array.of(0, 0x61, 0x73, 0x6d, 1, 0, 0, 0))
+  } catch (err) {
+    throw new MesherWorkerPreloadError(
+      'This browser does not allow WebAssembly, which the game needs to show the world. It may be turned off by a security setting (like Lockdown Mode on iPhone) or by the rules of this site.',
+      { phase: 'wasm', code: 'unavailable', detail: String(err) }
+    )
+  }
+}
+
 /**
  * Validates the scripts of the world and the mesh workers over HTTP (not HTML/error page), then starts each once and waits for `mc-web-pong`.
  * Single-file builds skip (blob worker).
  */
 export async function preloadMesherWorkerScripts (opts?: PreloadOptions): Promise<void> {
+  checkWebAssembly()
   if (process.env.SINGLE_FILE_BUILD) return
   await Promise.all([WORLD_WORKER_SCRIPT, MESH_WORKER_SCRIPT].map(async script => preloadWorkerScript(script, opts)))
 }
