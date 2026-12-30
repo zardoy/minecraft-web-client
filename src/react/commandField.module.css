@@ -1,0 +1,132 @@
+.field {
+  overflow: auto;
+  overscroll-behavior: contain;
+  font-size: 10px;
+  line-height: 1.3;
+  background: #000;
+  border: 1px solid #5c5c5c;
+}
+
+.field:focus-within {
+  border-color: #fff;
+}
+
+.layers {
+  position: relative;
+  width: max-content;
+  min-width: 100%;
+  min-height: 100%;
+}
+
+/* both have to break and measure the text in the same way */
+.colors,
+.input {
+  padding: 4px;
+  margin: 0;
+  font: inherit;
+  letter-spacing: inherit;
+  tab-size: 4;
+  white-space: pre;
+}
+
+.colors {
+  min-height: calc(1.3em + 8px);
+  /* the placeholder of the field is shown, this one is for the size */
+  color: transparent;
+  pointer-events: none;
+}
+
+.input {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: transparent;
+  text-shadow: none;
+  resize: none;
+  caret-color: #fff;
+  background: none;
+  border: none;
+  border-radius: 0;
+  outline: none;
+}
+
+.input::placeholder {
+  color: #7a7a7a;
+}
+
+.input::selection {
+  color: transparent;
+  background: rgba(110, 160, 255, 0.45);
+}
+
+/* one line, like the field of the game: no bar over the text */
+.field:not(.wrapped) {
+  scrollbar-width: none;
+}
+
+.field:not(.wrapped)::-webkit-scrollbar {
+  display: none;
+}
+
+.wrapped {
+  scrollbar-width: var(--thin-if-firefox);
+}
+
+.wrapped .layers {
+  width: 100%;
+}
+
+.wrapped .colors,
+.wrapped .input {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.command {
+  color: #ffd24a;
+}
+
+.word {
+  color: #e6e6e6;
+}
+
+.id {
+  color: #86e06c;
+}
+
+.coordinate {
+  color: #5cd9ff;
+}
+
+.number {
+  color: #c8a8ff;
+}
+
+.selector {
+  color: #ff8ac6;
+}
+
+.string {
+  color: #ffb088;
+}
+
+.key {
+  color: #9cc6ff;
+}
+
+.punctuation {
+  color: #a0a0a0;
+}
+
+.text {
+  color: #fff;
+}
+
+.error {
+  color: #ff6464;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
