@@ -1,9 +1,10 @@
 import { proxy, useSnapshot, subscribe } from 'valtio'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { inferModelType } from 'skinview-utils'
 import { createPlayerObject, PlayerObjectType } from 'minecraft-renderer/src/lib/createPlayerObject'
 import { currentScaling } from '../scaleInterface'
 import { activeModalStack } from '../globalState'
@@ -131,6 +132,24 @@ const isMeshTransparent = (mesh: THREE.Mesh): boolean => {
   return mesh.material.transparent
 }
 
+/**
+ * The player is evenly lit, so it needs no light: the same colours with the simplest material.
+ * The one it comes with is for realistic light, Windows compiles it for more than half a second each time the inventory is opened.
+ */
+const applySimpleMaterials = ({ skin }: PlayerObjectType) => {
+  const simple = new Map<THREE.Material, THREE.MeshBasicMaterial>()
+  for (const name of ['layer1Material', 'layer1MaterialBiased', 'layer2Material', 'layer2MaterialBiased'] as const) {
+    const { polygonOffset, polygonOffsetFactor, polygonOffsetUnits } = skin[name]
+    const material = new THREE.MeshBasicMaterial({ alphaTest: 0.1, polygonOffset, polygonOffsetFactor, polygonOffsetUnits })
+    simple.set(skin[name], material)
+    skin[name].dispose()
+    skin[name] = material
+  }
+  skin.traverse((child) => {
+    if (child instanceof THREE.Mesh) child.material = simple.get(child.material) ?? child.material
+  })
+}
+
 /** how much of the height the player takes */
 const PLAYER_FILL = 0.86
 /** radians, for the arc tangent of the distance */
@@ -173,7 +192,6 @@ export const PlayerModelCanvas = ({
   computeNormalized?: (clientX: number, clientY: number) => { normalizedX: number; normalizedY: number }
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [skinReady, setSkinReady] = useState(false)
   const playerObjectRef = useRef<PlayerObjectType | null>(null)
   const sceneRef = useRef<{
     renderer: THREE.WebGLRenderer
@@ -203,6 +221,8 @@ export const PlayerModelCanvas = ({
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace
     renderer.setPixelRatio((window.devicePixelRatio || 1) * 2)
     renderer.setSize(width, height)
+    // until it has a skin
+    renderer.domElement.style.visibility = 'hidden'
     container.appendChild(renderer.domElement)
 
     const controls = new OrbitControls(camera, renderer.domElement)
@@ -211,22 +231,10 @@ export const PlayerModelCanvas = ({
     controls.enableDamping = true
     controls.dampingFactor = 0.05
 
-    const ambientLight = new THREE.AmbientLight(0xff_ff_ff, 3)
-    scene.add(ambientLight)
-    const cameraLight = new THREE.PointLight(0xff_ff_ff, 0.6)
-    camera.add(cameraLight)
-    scene.add(camera)
-
     const { playerObject, wrapper } = createPlayerObject({ scale: 1 })
     playerObject.ears.visible = false
     playerObject.cape.visible = false
-
-    wrapper.traverse((child) => {
-      if (child instanceof THREE.Mesh && child.material) {
-        const mats = Array.isArray(child.material) ? child.material : [child.material]
-        for (const mat of mats) setupMaterialTransparency(mat)
-      }
-    })
+    applySimpleMaterials(playerObject)
 
     // Scale to fill camera view, without the hidden ears: they are above the head
     wrapper.updateMatrixWorld(true)
@@ -319,8 +327,10 @@ export const PlayerModelCanvas = ({
       texture.needsUpdate = true
       const committed = commitSkinTexture(playerObject, texture, !cancelled && sceneRef.current === s)
       if (!committed) return
+      // wide or slim arms
+      playerObject.skin.modelType = inferModelType(canvas)
       s.render()
-      setSkinReady(true)
+      s.renderer.domElement.style.visibility = 'visible'
     }).catch(console.error)
     return () => {
       cancelled = true
@@ -337,7 +347,7 @@ export const PlayerModelCanvas = ({
     s.render()
   }, [width, height])
 
-  return <div ref={containerRef} style={{ width, height, overflow: 'hidden', pointerEvents: 'auto', visibility: skinReady ? 'visible' : 'hidden' }} />
+  return <div ref={containerRef} style={{ width, height, overflow: 'hidden', pointerEvents: 'auto' }} />
 }
 
 export default () => {
