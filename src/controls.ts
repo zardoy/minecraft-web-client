@@ -31,7 +31,7 @@ import { appStorage } from './react/appStorageProvider'
 import { switchGameMode } from './packetsReplay/replayPackets'
 import { tabListState } from './react/PlayerListOverlayProvider'
 import { type ActionType, type ActionHoldConfig, type CustomAction } from './appConfig'
-import { playerState } from './mineflayer/playerState'
+import { playerState, togglePerspective } from './mineflayer/playerState'
 import { setAttacking, setUsing } from './mineflayer/plugins/mouse'
 import { shouldBlockSprint, shouldSlowWhileUsing } from './mineflayer/movementWhileUsing'
 import { setTalking, toggleTalking } from './voice/voiceChat'
@@ -578,21 +578,7 @@ const onTriggerOrReleased = (command: Command, pressed: boolean) => {
         }
         break
       case 'general.togglePerspective':
-        if (pressed) {
-          const currentPerspective = playerState.reactive.perspective
-          // eslint-disable-next-line sonarjs/no-nested-switch
-          switch (currentPerspective) {
-            case 'first_person':
-              playerState.reactive.perspective = 'third_person_back'
-              break
-            case 'third_person_back':
-              playerState.reactive.perspective = 'third_person_front'
-              break
-            case 'third_person_front':
-              playerState.reactive.perspective = 'first_person'
-              break
-          }
-        }
+        if (pressed) togglePerspective()
         break
     }
   } else if (stringStartsWith(command, 'ui')) {

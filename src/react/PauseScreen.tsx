@@ -26,6 +26,7 @@ import { appQueryParams } from '../appParams'
 import { downloadPacketsReplay, packetsRecordingState } from '../packetsReplay/packetsReplayLegacy'
 import { options } from '../optionsStorage'
 import { joinVoiceChat, leaveVoiceChat } from '../voice/voiceChat'
+import { togglePerspective } from '../mineflayer/playerState'
 import { openEmailBugReport, openGithubBugReport } from '../bugReport'
 import { useIsModalActive } from './utilsApp'
 import { showOptionsModal } from './SelectOption'
@@ -155,6 +156,18 @@ const splitByCopySize = (files: string[], copySize = 15) => {
     acc.at(-1)!.push(cur)
     return acc
   }, [])
+}
+
+const PERSPECTIVE_NAMES = {
+  first_person: 'View: 1st Person',
+  third_person_back: 'View: Behind',
+  third_person_front: 'View: Front',
+}
+
+/** F5 for those without a keyboard. The game goes on behind the menu, so the change is seen at once */
+const PerspectiveButton = () => {
+  const { perspective } = useSnapshot(appViewer.playerState.reactive)
+  return <Button className="button" style={{ width: '98px' }} title='Change the camera view' onClick={togglePerspective}>{PERSPECTIVE_NAMES[perspective]}</Button>
 }
 
 export default () => {
@@ -288,7 +301,10 @@ export default () => {
     <div className={styles.pause_container}>
       <Button className="button" style={{ width: '204px' }} onClick={onReturnPress}>Back to Game</Button>
       <PauseLinkButtons />
-      <Button className="button" style={{ width: '204px' }} onClick={() => openOptionsMenu('main')}>Options...</Button>
+      <div className={styles.row}>
+        <Button className="button" style={{ width: '98px' }} onClick={() => openOptionsMenu('main')}>Options...</Button>
+        <PerspectiveButton />
+      </div>
       {serverSupportsVoice && (
         <Button
           className="button"
