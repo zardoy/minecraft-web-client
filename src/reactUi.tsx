@@ -21,6 +21,7 @@ import ChatProvider from './react/ChatProvider'
 import TitleProvider from './react/TitleProvider'
 import ScoreboardProvider from './react/ScoreboardProvider'
 import SignEditorProvider from './react/SignEditorProvider'
+import CommandBlockEditorProvider from './react/CommandBlockEditorProvider'
 import IndicatorEffectsProvider from './react/IndicatorEffectsProvider'
 import PlayerListOverlayProvider from './react/PlayerListOverlayProvider'
 import Minimap from './react/Minimap'
@@ -193,6 +194,7 @@ const InGameUi = () => {
 
       <PerComponentErrorBoundary>
         <PauseScreen />
+        <CommandBlockEditorProvider />
         <FullscreenTime />
         <MineflayerPluginHud />
         <MineflayerPluginConsole />
