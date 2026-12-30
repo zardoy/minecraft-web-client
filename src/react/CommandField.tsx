@@ -1,5 +1,5 @@
 import { forwardRef, useMemo } from 'react'
-import { highlightCommand, type CommandNames } from '../commandHighlight'
+import { highlightCommand, type CommandNames } from '../commandBlock/commandHighlight'
 import styles from './commandField.module.css'
 
 interface Props extends Omit<React.ComponentProps<'textarea'>, 'value' | 'ref'> {

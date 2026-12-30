@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { Vec3 } from 'vec3'
-import { MAX_LISTED, type ListedCommandBlock } from '../commandBlockList'
-import type { CommandNames } from '../commandHighlight'
+import { MAX_LISTED, type ListedCommandBlock } from '../commandBlock/commandBlockList'
+import type { CommandNames } from '../commandBlock/commandHighlight'
 import { ColoredCommand } from './CommandField'
 import styles from './commandBlockList.module.css'
 

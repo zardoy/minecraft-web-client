@@ -1,4 +1,4 @@
-import { messageToString } from './chatUtils'
+import { messageToString } from '../chatUtils'
 
 /** impulse: once for each redstone signal, chain: after the block that points at it, repeat: every tick */
 export type CommandBlockMode = 'impulse' | 'chain' | 'repeat'
