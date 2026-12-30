@@ -1,5 +1,8 @@
+const mouseButtons = { Mouse0: 'Left Click', Mouse1: 'Middle Click', Mouse2: 'Right Click' }
+
 export async function parseBindingName (binding: string) {
   if (!binding) return ''
+  if (binding in mouseButtons) return mouseButtons[binding]
 
   const { keyboard } = (typeof navigator === 'undefined' ? undefined : navigator) ?? {}
   const layoutMap = await keyboard?.getLayoutMap?.() ?? new Map<string, string>()
