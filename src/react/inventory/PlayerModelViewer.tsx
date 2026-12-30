@@ -25,7 +25,7 @@ export function PlayerModelViewer ({ width, height }: { width: number; height: n
       if (skin) setSkinUrl(skin)
     })
     const timer = setTimeout(() => setSkinUrl(url => url ?? ''), LONGEST_WAIT)
-    if (skinUrl === undefined) {
+    if (!reactive.playerSkin) {
       void findSkinUrl(bot.username).then(url => {
         if (!closed && !reactive.playerSkin) setSkinUrl(url)
       })

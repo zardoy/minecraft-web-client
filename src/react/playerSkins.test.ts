@@ -25,13 +25,18 @@ test('a name is looked up once and then known without waiting', async () => {
   expect(skins.getKnownSkinUrl('Alex')).toBe('alex.png')
   expect(api.loadSkinFromUsername).toHaveBeenCalledTimes(1)
 })
-test('a name without a skin is known too, a failed request is not', async () => {
-  api.loadSkinFromUsername.mockResolvedValueOnce(undefined)
-  expect([await skins.findSkinUrl('nobody'), skins.getKnownSkinUrl('nobody')]).toEqual(['', ''])
-  api.loadSkinFromUsername.mockRejectedValueOnce(new Error('offline'))
-  expect([await skins.findSkinUrl('Alex'), skins.getKnownSkinUrl('Alex')]).toEqual(['', undefined])
-  api.loadSkinFromUsername.mockResolvedValueOnce('alex.png')
-  expect(await skins.findSkinUrl('Alex')).toBe('alex.png')
+test('no skin, or no answer: known at once, but asked again after a while', async () => {
+  vi.useFakeTimers()
+  for (const [name, answer] of [['nobody', async () => undefined], ['Alex', async () => { throw new Error('offline') }]] as const) {
+    api.loadSkinFromUsername.mockReset().mockImplementationOnce(answer).mockResolvedValue('alex.png')
+    expect([await skins.findSkinUrl(name), skins.getKnownSkinUrl(name), await skins.findSkinUrl(name)]).toEqual(['', '', ''])
+    vi.advanceTimersByTime(61_000)
+    const asked = skins.findSkinUrl(name)
+    expect(skins.getKnownSkinUrl(name)).toBe('')
+    expect([await asked, skins.getKnownSkinUrl(name)]).toEqual(['alex.png', 'alex.png'])
+    expect(api.loadSkinFromUsername).toHaveBeenCalledTimes(2)
+  }
+  vi.useRealTimers()
 })
 test('pictures are loaded once, Steve is there when there is none', async () => {
   expect(await skins.loadSkin('alex.png')).toBe(await skins.loadSkin('alex.png'))
