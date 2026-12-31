@@ -11,6 +11,7 @@ import MainMenuRenderApp from './react/MainMenuRenderApp'
 import SingleplayerProvider from './react/SingleplayerProvider'
 import CreateWorldProvider from './react/CreateWorldProvider'
 import AppStatusProvider from './react/AppStatusProvider'
+import CrashRecoveryProvider from './react/CrashRecoveryProvider'
 import SelectOption from './react/SelectOption'
 import SettingReloadModal from './react/SettingReloadModal'
 import DroppedWorldScreen from './react/worldDrop/DroppedWorldScreen'
@@ -256,6 +257,7 @@ const AppBase = () => {
             <SingleplayerProvider />
             <CreateWorldProvider />
             <AppStatusProvider />
+            <CrashRecoveryProvider />
             <KeybindingsScreenProvider />
             <VoiceChatConsentProvider />
             <VoiceChatMenuProvider />
