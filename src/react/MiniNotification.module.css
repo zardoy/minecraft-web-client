@@ -11,13 +11,12 @@
   white-space: nowrap;
   color: #fff;
   background: rgba(12, 12, 18, 0.8);
-  border-bottom: 1px solid #ffd84a;
   pointer-events: none;
 }
 
-/* touch screens have the fullscreen button in the corner */
-.besideCornerButton {
-  left: calc(env(safe-area-inset-left) + 28px);
+/* touch screens have the fullscreen, rotate and widget buttons in the corner */
+.belowCornerButtons {
+  top: 49px;
 }
 
 .icon {

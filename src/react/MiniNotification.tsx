@@ -21,10 +21,10 @@ export default () => {
   const isUsingTouch = useUsingTouch()
   return <AnimatePresence>
     {open && <motion.div
-      className={`${styles.root} ${isUsingTouch ? styles.besideCornerButton : ''}`}
-      initial={{ y: '-100%' }}
-      animate={{ y: 0 }}
-      exit={{ y: '-100%' }}
+      className={`${styles.root} ${isUsingTouch ? styles.belowCornerButtons : ''}`}
+      initial={{ x: '-110%' }}
+      animate={{ x: 0 }}
+      exit={{ x: '-110%' }}
       transition={{ duration: 0.25, ease: 'easeOut' }}
     >
       <PixelartIcon iconName={icon} className={styles.icon} />
