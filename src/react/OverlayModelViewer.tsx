@@ -1,15 +1,16 @@
 import { proxy, useSnapshot, subscribe } from 'valtio'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js'
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
+import { inferModelType } from 'skinview-utils'
 import { createPlayerObject, PlayerObjectType } from 'minecraft-renderer/src/lib/createPlayerObject'
-import { loadSkinImage, stevePngUrl } from 'minecraft-renderer/src/lib/utils/skins'
 import { currentScaling } from '../scaleInterface'
 import { activeModalStack } from '../globalState'
 import { releaseWebGLRenderer } from './webglLifecycle'
 import { commitSkinTexture } from './skinTextureOwnership'
+import { loadSkin } from './playerSkins'
 import { createModelViewerSessionToken, isModelLoadCurrent, modelUrlsToLoad, ModelViewerSessionToken } from './modelViewerLifecycle'
 
 
@@ -132,17 +133,50 @@ const isMeshTransparent = (mesh: THREE.Mesh): boolean => {
 }
 
 /**
+ * The player is evenly lit, so it needs no light: the same colours with the simplest material.
+ * The one it comes with is for realistic light, Windows compiles it for more than half a second each time the inventory is opened.
+ */
+const applySimpleMaterials = ({ skin }: PlayerObjectType) => {
+  const simple = new Map<THREE.Material, THREE.MeshBasicMaterial>()
+  for (const name of ['layer1Material', 'layer1MaterialBiased', 'layer2Material', 'layer2MaterialBiased'] as const) {
+    const { polygonOffset, polygonOffsetFactor, polygonOffsetUnits } = skin[name]
+    const material = new THREE.MeshBasicMaterial({ alphaTest: 0.1, polygonOffset, polygonOffsetFactor, polygonOffsetUnits })
+    simple.set(skin[name], material)
+    skin[name].dispose()
+    skin[name] = material
+  }
+  skin.traverse((child) => {
+    if (child instanceof THREE.Mesh) child.material = simple.get(child.material) ?? child.material
+  })
+}
+
+/** how much of the height the player takes */
+const PLAYER_FILL = 0.86
+/** radians, for the arc tangent of the distance */
+const LOOK_ANGLE = 20 * Math.PI / 180
+/** 40 pixels of the game, in widths of the slot in the inventory (49 pixels): so far away the look is half of the way to its limit */
+const LOOK_DISTANCE = 40 / 49
+
+const fromCenter = (element: HTMLElement, { clientX, clientY }: PointerEvent) => {
+  const { left, top, width, height } = element.getBoundingClientRect(); const distance = width * LOOK_DISTANCE
+  return { x: (clientX - left - width / 2) / distance, y: (clientY - top - height / 2) / distance }
+}
+/** -1 to 1 are the sides of a window around the player */
+const fromNormalized = ({ normalizedX, normalizedY }: { normalizedX: number, normalizedY: number }) => ({ x: normalizedX * 2, y: normalizedY * 2 })
+
+/**
  * Shared player model renderer that mounts directly into its host container.
  * Unlike the default OverlayModelViewer (which uses position:fixed + global modelViewerState),
  * this component renders at the given dimensions without any absolute positioning —
  * suitable for embedding inside inventory UI slots or any other container.
  *
  * The `skinUrl` prop is reactive: changing it re-applies the skin on the already-running scene.
+ * Empty is Steve, `undefined` is not known yet: nothing is shown until then.
  */
 export const PlayerModelCanvas = ({
   width,
   height,
-  skinUrl = '',
+  skinUrl,
   followCursor = true,
   computeNormalized,
 }: {
@@ -158,7 +192,6 @@ export const PlayerModelCanvas = ({
   computeNormalized?: (clientX: number, clientY: number) => { normalizedX: number; normalizedY: number }
 }) => {
   const containerRef = useRef<HTMLDivElement>(null)
-  const [skinReady, setSkinReady] = useState(false)
   const playerObjectRef = useRef<PlayerObjectType | null>(null)
   const sceneRef = useRef<{
     renderer: THREE.WebGLRenderer
@@ -182,10 +215,14 @@ export const PlayerModelCanvas = ({
     const camera = new THREE.PerspectiveCamera(50, width / height, 0.1, 1000)
     camera.position.set(0, 0, 3)
 
-    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true })
+    // The edges are smooth because the picture has twice the pixels of the screen and the browser makes it smaller.
+    // `antialias` takes colours from outside of a face at its edges: from another part of the skin, single wrong pixels.
+    const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: false })
     renderer.outputColorSpace = THREE.LinearSRGBColorSpace
-    renderer.setPixelRatio(window.devicePixelRatio || 1)
+    renderer.setPixelRatio((window.devicePixelRatio || 1) * 2)
     renderer.setSize(width, height)
+    // until it has a skin
+    renderer.domElement.style.visibility = 'hidden'
     container.appendChild(renderer.domElement)
 
     const controls = new OrbitControls(camera, renderer.domElement)
@@ -194,32 +231,21 @@ export const PlayerModelCanvas = ({
     controls.enableDamping = true
     controls.dampingFactor = 0.05
 
-    const ambientLight = new THREE.AmbientLight(0xff_ff_ff, 3)
-    scene.add(ambientLight)
-    const cameraLight = new THREE.PointLight(0xff_ff_ff, 0.6)
-    camera.add(cameraLight)
-    scene.add(camera)
-
     const { playerObject, wrapper } = createPlayerObject({ scale: 1 })
     playerObject.ears.visible = false
     playerObject.cape.visible = false
+    applySimpleMaterials(playerObject)
 
-    wrapper.traverse((child) => {
-      if (child instanceof THREE.Mesh && child.material) {
-        const mats = Array.isArray(child.material) ? child.material : [child.material]
-        for (const mat of mats) setupMaterialTransparency(mat)
-      }
-    })
-
-    // Scale to fill camera view
-    const box = new THREE.Box3().setFromObject(wrapper)
+    // Scale to fill camera view, without the hidden ears: they are above the head
+    wrapper.updateMatrixWorld(true)
+    const box = new THREE.Box3().setFromObject(playerObject.skin)
     const size = box.getSize(new THREE.Vector3())
     const center = box.getCenter(new THREE.Vector3())
     const cameraDistance = camera.position.z
     const fov = camera.fov * Math.PI / 180
     const visibleHeight = 2 * Math.tan(fov / 2) * cameraDistance
     const visibleWidth = visibleHeight * (width / height)
-    const scaleFactor = Math.min(visibleHeight / size.y, visibleWidth / size.x)
+    const scaleFactor = Math.min(visibleHeight / size.y, visibleWidth / size.x) * PLAYER_FILL
     wrapper.scale.multiplyScalar(scaleFactor)
     wrapper.position.sub(center.multiplyScalar(scaleFactor))
     wrapper.rotation.set(0, 0, 0)
@@ -228,35 +254,27 @@ export const PlayerModelCanvas = ({
     playerObjectRef.current = playerObject
     let alive = true
     const render = () => {
-      if (!alive) return
+      // without a skin there is nothing to see, and the materials would be compiled twice
+      if (!alive || !playerObject.skin.map) return
       renderer.render(scene, camera)
     }
     sceneRef.current = { renderer, camera, scene, controls, render }
 
     controls.addEventListener('change', render)
-    render()
 
-    // Cursor-following: rotate head/body toward pointer
+    // Look at the cursor like in vanilla: the body turns by 31 degrees at most, the head by twice as much
+    // first to the side, then up or down. The other way around the head falls onto the shoulder
+    playerObject.skin.head.rotation.order = 'YXZ'
     let waitingRender = false
     let pointerRenderFrame: number | undefined
     const handlePointerMove = (event: PointerEvent) => {
       const el = containerRef.current
       if (!el) return
-      let nx: number
-      let ny: number
-      if (computeNormalizedRef.current) {
-        const result = computeNormalizedRef.current(event.clientX, event.clientY)
-        nx = THREE.MathUtils.clamp(result.normalizedX, -1, 1)
-        ny = THREE.MathUtils.clamp(result.normalizedY, -1, 1)
-      } else {
-        const rect = el.getBoundingClientRect()
-        nx = THREE.MathUtils.clamp((event.clientX - (rect.left + rect.width / 2)) / (rect.width / 2), -1, 1)
-        ny = THREE.MathUtils.clamp((event.clientY - (rect.top + rect.height / 2)) / (rect.height / 2), -1, 1)
-      }
-      const maxAngle = Math.PI * (60 / 180)
-      playerObject.skin.head.rotation.y = THREE.MathUtils.lerp(playerObject.skin.head.rotation.y, nx * maxAngle, 0.1)
-      playerObject.skin.head.rotation.x = THREE.MathUtils.lerp(playerObject.skin.head.rotation.x, ny * maxAngle, 0.1)
-      playerObject.rotation.y = THREE.MathUtils.lerp(playerObject.rotation.y, nx * maxAngle * 0.3, 0.05)
+      const { x, y } = computeNormalizedRef.current ? fromNormalized(computeNormalizedRef.current(event.clientX, event.clientY)) : fromCenter(el, event)
+      const sideways = Math.atan(x) * LOOK_ANGLE
+      playerObject.rotation.y = sideways
+      playerObject.skin.head.rotation.y = sideways
+      playerObject.skin.head.rotation.x = Math.atan(y) * LOOK_ANGLE
       if (!waitingRender) {
         pointerRenderFrame = requestAnimationFrame(() => {
           pointerRenderFrame = undefined
@@ -298,19 +316,21 @@ export const PlayerModelCanvas = ({
   useEffect(() => {
     const playerObject = playerObjectRef.current
     const s = sceneRef.current
-    if (!playerObject || !s) return
+    if (!playerObject || !s || skinUrl === undefined) return
     let cancelled = false
     // Build the texture here instead of via applySkinToPlayerObject: the published renderer applies it
     // to the player itself and returns nothing, so a late skin load could not be rejected or disposed.
-    void loadSkinImage(skinUrl || stevePngUrl).then(({ canvas }) => {
+    void loadSkin(skinUrl).then(({ canvas }) => {
       const texture = new THREE.CanvasTexture(canvas)
       texture.magFilter = THREE.NearestFilter
       texture.minFilter = THREE.NearestFilter
       texture.needsUpdate = true
       const committed = commitSkinTexture(playerObject, texture, !cancelled && sceneRef.current === s)
       if (!committed) return
+      // wide or slim arms
+      playerObject.skin.modelType = inferModelType(canvas)
       s.render()
-      setSkinReady(true)
+      s.renderer.domElement.style.visibility = 'visible'
     }).catch(console.error)
     return () => {
       cancelled = true
@@ -327,7 +347,7 @@ export const PlayerModelCanvas = ({
     s.render()
   }, [width, height])
 
-  return <div ref={containerRef} style={{ width, height, overflow: 'hidden', pointerEvents: 'auto', visibility: skinReady ? 'visible' : 'hidden' }} />
+  return <div ref={containerRef} style={{ width, height, overflow: 'hidden', pointerEvents: 'auto' }} />
 }
 
 export default () => {

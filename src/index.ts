@@ -9,6 +9,9 @@ import './entities'
 import './mineflayer/scoreboardCompat'
 import customChannels from './customChannels'
 import './globalDomListeners'
+import { chatInputValueGlobal } from './react/Chat'
+import { showCrashRecovery } from './react/CrashRecoveryProvider'
+import { type CrashedSession, hasCrashedSession, markWorldOpen, setChatDraft, takeCrashedSession } from './tabCrashGuard'
 import './displayRotation'
 import './mineflayer/maps'
 import './mineflayer/cameraShake'
@@ -922,6 +925,7 @@ export async function connect (connectOptions: ConnectOptions) {
 
 
       console.log('bot spawned - starting viewer')
+      markWorldOpen()
       await appViewer.startWorld(bot.world, renderDistance)
       if (appViewer.backend) {
         void appViewer.worldView!.init(bot.entity.position, bot)
@@ -1088,26 +1092,26 @@ document.body.addEventListener('touchstart', (e) => {
 }, { passive: false })
 // #endregion
 
-// immediate game enter actions: reconnect or URL QS
-const maybeEnterGame = () => {
-  const waitForConfigFsLoad = (fn: () => void) => {
-    let unsubscribe: () => void | undefined
-    const checkDone = () => {
-      if (miscUiState.fsReady && miscUiState.appConfig) {
-        fn()
-        unsubscribe?.()
-        return true
-      }
-      return false
+const waitForConfigFsLoad = (fn: () => void) => {
+  let unsubscribe: () => void | undefined
+  const checkDone = () => {
+    if (miscUiState.fsReady && miscUiState.appConfig) {
+      fn()
+      unsubscribe?.()
+      return true
     }
-
-    if (!checkDone()) {
-      const text = miscUiState.appConfig ? 'Loading' : 'Loading config'
-      setLoadingScreenStatus(text)
-      unsubscribe = subscribe(miscUiState, checkDone)
-    }
+    return false
   }
 
+  if (!checkDone()) {
+    const text = miscUiState.appConfig ? 'Loading' : 'Loading config'
+    setLoadingScreenStatus(text)
+    unsubscribe = subscribe(miscUiState, checkDone)
+  }
+}
+
+// immediate game enter actions: reconnect or URL QS
+const maybeEnterGame = () => {
   const reconnectOptions = sessionStorage.getItem('reconnectOptions') ? JSON.parse(sessionStorage.getItem('reconnectOptions')!) : undefined
 
   if (reconnectOptions) {
@@ -1230,13 +1234,46 @@ const maybeEnterGame = () => {
 
 }
 
-// Skip game connection logic in playground mode
-if (!isPlayground && !isWorldgenPerf) {
+const enterGame = () => {
   try {
     maybeEnterGame()
   } catch (err) {
     console.error(err)
     alert(`Something went wrong: ${err}`)
+  }
+}
+
+/** The way back into the world that was open when the browser killed the page, undefined when it is gone (never saved, or needs its file again) */
+const getCrashReconnect = ({ connect: connectOptions, savePath, chatDraft }: CrashedSession): (() => void) | undefined => {
+  const { sp, singleplayer, loadSave } = appQueryParams
+  const enter = savePath
+    ? () => waitForConfigFsLoad(() => { void loadInMemorySave(savePath) })
+    : connectOptions
+      ? () => waitForConfigFsLoad(() => { void connect(connectOptions) })
+      // the page link opens it
+      : sp || singleplayer || loadSave || isInterestedInDownload()
+        ? enterGame
+        : undefined
+  return enter && (() => {
+    if (chatDraft) {
+      // the chat takes it when it is opened; until then another crash must not lose it
+      chatInputValueGlobal.value = chatDraft
+      setChatDraft(chatDraft)
+    }
+    enter()
+  })
+}
+
+// Skip game connection logic in playground mode
+if (!isPlayground && !isWorldgenPerf) {
+  if (hasCrashedSession()) {
+    // asked first, also when the page link joins by itself: a world that is too much for the device would crash again and again
+    void takeCrashedSession().then(session => {
+      if (session) showCrashRecovery(session, getCrashReconnect(session))
+      else enterGame()
+    })
+  } else {
+    enterGame()
   }
 }
 

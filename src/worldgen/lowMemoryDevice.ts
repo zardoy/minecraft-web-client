@@ -11,7 +11,7 @@ export interface DeviceInfo {
 
 export const LOW_MEMORY_WORLDGEN_WORKERS = 1
 
-const isIosDevice = ({ userAgent, platform, maxTouchPoints = 0 }: DeviceInfo) => {
+export const isIosDevice = ({ userAgent, platform, maxTouchPoints = 0 }: DeviceInfo) => {
   if (/iPhone|iPad|iPod/.test(userAgent)) return true
   // iPadOS 13+ reports itself as a Mac
   return platform === 'MacIntel' && maxTouchPoints > 1

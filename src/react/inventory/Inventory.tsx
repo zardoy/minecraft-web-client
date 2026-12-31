@@ -16,7 +16,7 @@ import { useAppScale } from '../../scaleInterface'
 import { activeModalStack, hideCurrentModal, openOptionsMenu } from '../../globalState'
 import { options } from '../../optionsStorage'
 import { getJeiItems, getItemRecipes, getItemUsages } from '../../inventoryWindows'
-import { PlayerModelViewer } from './PlayerModelViewer'
+import { PlayerModelViewer, preloadOwnSkin } from './PlayerModelViewer'
 import { buildItemMapper, textureConfig, clearInventoryCaches, formatWindowTitle } from './sharedConnectorSetup'
 
 export { clearInventoryCaches } from './sharedConnectorSetup'
@@ -92,6 +92,9 @@ export const Inventory = () => {
   const inventoryNotesEnabled = options.inventoryNotes
   const inventoryPlaceholdersEnabled = options.inventoryPlaceholders
   const inventoryPlayerModelEnabled = options.inventoryPlayerModel
+  useEffect(() => {
+    if (inventoryPlayerModelEnabled) void preloadOwnSkin().catch(console.error)
+  }, [inventoryPlayerModelEnabled])
 
   // Defer JEI mount by 2 animation frames so the inventory window appears first
   const [jeiReady, setJeiReady] = useState(false)

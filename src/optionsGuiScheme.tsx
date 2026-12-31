@@ -12,6 +12,8 @@ import {
   type RendererVisualProfileId
 } from 'minecraft-renderer/src/graphicsBackend/rendererDefaultOptions'
 import { gameAdditionalState, miscUiState, showModal } from './globalState'
+import { stableRenderDistance } from './crashRecovery'
+import { currentDeviceInfo } from './worldgen/lowMemoryDevice'
 import { AppOptions, options } from './optionsStorage'
 import { showResetSettingsModal } from './react/AllSettingsEditor'
 import { canFullscreen, getScreenRefreshRate } from './utils'
@@ -56,6 +58,8 @@ export interface OptionItem {
   disabledDuringGame?: boolean
   disableIf?: [option: keyof AppOptions, value: unknown]
   enableWarning?: string
+  /** a slider value above `value` is marked as unstable, and asks before it is set for the first time (applies on release) */
+  unstableAbove?: { value: number, note: string }
   requiresRestart?: boolean
   requiresRestartWhenInGame?: boolean
   requiresChunksReload?: boolean
@@ -112,7 +116,12 @@ export const groupToTab: Record<OptionsGroupType, SettingsTabId> = {
 const RenderDistanceRow = () => {
   const { singleplayer, gameLoaded } = useSnapshot(miscUiState)
   const sp = singleplayer || !gameLoaded
-  return <OptionRow item={{ option: 'renderDistance', text: 'Render Distance', tooltip: 'How far the world is loaded around you, in chunks. Servers can limit it; more costs memory and loading time.', unit: '', min: 1, max: sp ? 16 : 12 }} />
+  const stable = stableRenderDistance(currentDeviceInfo(), appViewer.backend?.id)
+  const unstableAbove = stable === undefined ? undefined : {
+    value: stable,
+    note: `Above ${stable} is unstable on this device: the browser may close the game when it runs out of memory.`
+  }
+  return <OptionRow item={{ option: 'renderDistance', unstableAbove, text: 'Render Distance', tooltip: 'How far the world is loaded around you, in chunks. Servers can limit it; more costs memory and loading time.', unit: '', min: 1, max: sp ? 16 : 12 }} />
 }
 
 const ResourcePackRow = () => {

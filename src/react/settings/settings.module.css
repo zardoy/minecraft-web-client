@@ -299,7 +299,8 @@
   color: #f0a24a;
 }
 
-.cost_heavy {
+.cost_heavy,
+.cost_unstable {
   color: #ff6b6b;
 }
 

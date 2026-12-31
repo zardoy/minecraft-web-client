@@ -589,3 +589,11 @@ export const playerState = new PlayerStateControllerMain()
 window.playerState = playerState
 
 startFovMultiplierUpdates()
+
+const PERSPECTIVES = ['first_person', 'third_person_back', 'third_person_front'] as const
+
+/** Own eyes, from behind, from the front, and again */
+export const togglePerspective = () => {
+  const { reactive } = playerState
+  reactive.perspective = PERSPECTIVES[(PERSPECTIVES.indexOf(reactive.perspective) + 1) % PERSPECTIVES.length]
+}
