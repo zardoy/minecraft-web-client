@@ -68,7 +68,9 @@ export const watchOptionsAfterViewerInit = () => {
 
     const updateRaining = () => {
       if (bot.isRaining !== undefined) {
-        appViewer.inWorldRenderingConfig.isRaining = bot.isRaining
+        // like vanilla: rain that was announced without a strength (play.mcraft.fun) is not visible, so it must not cost anything either
+        //@ts-expect-error - rainState is not in the type definition yet
+        appViewer.inWorldRenderingConfig.isRaining = bot.isRaining && bot.rainState > 0
       }
     }
 

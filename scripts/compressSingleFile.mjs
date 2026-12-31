@@ -24,6 +24,8 @@ export const findInlineScripts = (html) => {
 }
 
 const loader = `(async () => {
+  // the sounds and the wasm come after this script: on a slow connection the app would read half of them
+  if (document.readyState === 'loading') await new Promise(r => document.addEventListener('readystatechange', r, { once: true }))
   const els = [...document.querySelectorAll('script[data-gz]')]
   if (typeof DecompressionStream === 'undefined') { document.body.textContent = 'This browser is too old (DecompressionStream is required).'; return }
   const inflate = async (b64) => {
