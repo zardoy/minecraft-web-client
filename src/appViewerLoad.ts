@@ -119,6 +119,8 @@ const recoverGraphics = async (reason: string) => {
     showNotification('The graphics driver stopped', 'Restart the browser to get the picture back', true, undefined, undefined, false)
     return
   }
+  // in Safari the block textures are gone with the graphics process
+  await appViewer.resourcesManager.restorePictures().catch(err => console.error('Could not make the textures again', err))
   await restartWorldRenderer()
   showNotification('Switched to WebGL', 'The graphics driver was reset. Reload the page to use WebGPU again')
 }
