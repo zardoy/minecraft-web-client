@@ -26,11 +26,12 @@ import { getVersionAutoSelect } from './connect'
 import { createNotificationProgressReporter } from './core/progressReporter'
 import { appStorage } from './react/appStorageProvider'
 import { exportData, importData } from './core/importExport'
-import { appGraphicBackends, getCurrentGraphicsBackend } from './appViewerLoad'
+import { activeGraphics, appGraphicBackends, getCurrentGraphicsBackend } from './appViewerLoad'
 import { openVisualEffectsPanel } from './visualEffectsPanel'
 import { ActionRow, ChoicePicker, OptionRow, Segmented, SettingRow, SettingsViewContext, Switch } from './react/settings/SettingsControls'
 import Slider from './react/Slider'
 import FlatButton from './react/ui/FlatButton'
+import PixelartIcon, { pixelartIcons } from './react/PixelartIcon'
 import schemeStyles from './react/settings/settings.module.css'
 
 // Settings screen layout: tabs, each a list of sections and rows.
@@ -210,12 +211,17 @@ const VisualPresetRow = () => {
   </SettingRow>
 }
 
-/** which engine draws the world: a small logo at the top of Graphics */
+/** which engine draws the world, and with WebGPU or WebGL: at the top of Graphics */
 const PoweredByRow = () => {
   const { name } = useMemo(() => getCurrentGraphicsBackend(), [useSnapshot(options).activeRenderer])
+  const { api } = useSnapshot(activeGraphics)
   return <div className={schemeStyles.poweredBy}>
     <span>{translate('Graphics powered by')}</span>
     <img src={Logo} alt={name} title={name} />
+    {api && <span className={`${schemeStyles.activeApi} ${api === 'WebGPU' ? schemeStyles.activeApiFast : ''}`} title={`${translate('Active now')}: ${api}`}>
+      {api === 'WebGPU' && <PixelartIcon iconName={pixelartIcons.zap} />}
+      {api}
+    </span>}
   </div>
 }
 
@@ -271,20 +277,22 @@ const FrameLimitRow = () => {
   </SettingRow>
 }
 
-/** what Auto resolved to on this device, once it ran: the chosen backend and why */
-const describeAutoChoice = () => {
-  const choice = getAutoBackendChoice()
-  if (!choice) return ''
-  const chosen = appGraphicBackends.find(b => b.id === choice.backend)?.displayName ?? choice.backend
-  return choice.backend === 'webgpu' ? ` Now: ${chosen}.` : ` Now: ${chosen} (${choice.reason}).`
+/** what Auto picked on this device, and why it is not WebGPU */
+const describeAuto = (api: string | undefined) => {
+  const rule = 'Auto uses WebGPU, the faster one, where the browser and the graphics card support it, and WebGL everywhere else.'
+  if (!api) return rule
+  const reason = api === 'WebGL' ? getAutoBackendChoice()?.reason : undefined
+  return `Active now: ${api}${reason ? ` (${reason})` : ''}. ${rule}`
 }
 
 const BackendRow = () => {
   const { activeRenderer } = useSnapshot(options)
   const { name, id } = useMemo(() => getCurrentGraphicsBackend(), [activeRenderer])
-  const choices = appGraphicBackends.map(backend => [backend.id, backend.displayName ?? backend.id] as [string, string])
+  const { api } = useSnapshot(activeGraphics)
+  const autoLabel = id === 'auto' && api ? `Auto (now ${api})` : 'Auto (WebGPU or WebGL)'
+  const choices = appGraphicBackends.map(backend => [backend.id, backend.id === 'auto' ? autoLabel : backend.displayName ?? backend.id] as [string, string])
   const description = appGraphicBackends.find(b => b.id === id)?.description || `Draws the world: ${name}`
-  return <SettingRow label='Graphics Backend' description={id === 'auto' ? description + describeAutoChoice() : description}>
+  return <SettingRow label='Graphics Backend' description={id === 'auto' ? describeAuto(api) : description}>
     <ChoicePicker
       title='Change Renderer (Builtin Graphics Backends)'
       choices={choices}
@@ -457,7 +465,6 @@ export const settingsTabs: SettingsTab[] = [
       { option: 'renderDebug', text: 'Debug Overlay', tooltip: 'Frame rate and renderer numbers in the corner.' },
       custom('Frame Limit', () => <FrameLimitRow />, 'fps vsync'),
       { option: 'backgroundRendering', text: 'Background FPS Limit', tooltip: 'Frame rate while the tab is not focused. "No" keeps the full rate.' },
-      { option: 'rendererMesher' },
       { section: 'Effects' },
       visualPresetRow,
       custom('Detected Device', () => <DetectedDeviceRow />, 'gpu tier low-end weak phone performance'),
@@ -466,6 +473,7 @@ export const settingsTabs: SettingsTab[] = [
       { section: 'World' },
       { option: 'animatedTextures' },
       { option: 'chunkFadeMs' },
+      { option: 'farLand' },
       { option: 'cloudsRendering' },
       { option: 'starfieldRendering' },
       { option: 'renderEars', text: 'Deadmau5 Ears', tooltip: 'Render ears for all players whose skin has them. Turn it off if some skins show ears that should not be there (skins made for other games draw that part of the texture wrong).' },
@@ -478,6 +486,7 @@ export const settingsTabs: SettingsTab[] = [
       { option: 'rendererSmartCull' },
       { option: 'renderEntities' },
       { option: 'keepChunksDistance', max: 5, unit: '', text: 'Keep Chunks Distance', tooltip: 'Additional distance to keep the chunks loading before unloading them by marking them as too far' },
+      { option: 'farLandDistance', disableIf: ['farLand', false] },
       { section: 'Lighting' },
       { option: 'dayCycleAndLighting', text: 'Day Cycle' },
       { option: 'newVersionsLighting' },

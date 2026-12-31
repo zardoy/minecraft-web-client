@@ -39,6 +39,7 @@ import { useIsModalActive, useIsWidgetActive } from './react/utilsApp'
 import GlobalSearchInput from './react/GlobalSearchInput'
 import TouchAreasControlsProvider from './react/TouchAreasControlsProvider'
 import NotificationProvider, { showNotification } from './react/NotificationProvider'
+import MiniNotification from './react/MiniNotification'
 import HotbarRenderApp from './react/HotbarRenderApp'
 import Crosshair from './react/Crosshair'
 import ButtonAppProvider from './react/ButtonAppProvider'
@@ -270,6 +271,7 @@ const AppBase = () => {
             <SignInMessageProvider />
             <PacketsReplayProvider />
             <NotificationProvider />
+            <MiniNotification />
             <ModsPage />
             <SelectOption />
             <SettingReloadModal />

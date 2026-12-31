@@ -18,7 +18,7 @@ const INSTALL_ID_KEY = 'perfInstallId'
 const MAX_REPORTS = 720 // two hours at one every 10 s
 
 /** settings that change performance (the proxy keeps only the ones on its own list) */
-const REPORTED_SETTINGS = ['renderDistance', 'newVersionsLighting', 'clientLighting', 'smoothLighting', 'animatedTextures', 'sunShadows', 'wavingFoliage', 'rendererMesher', 'visualEffectsProfile']
+const REPORTED_SETTINGS = ['renderDistance', 'newVersionsLighting', 'clientLighting', 'smoothLighting', 'animatedTextures', 'sunShadows', 'wavingFoliage', 'visualEffectsProfile']
 
 const optOutReason = (): OptOutReason | undefined => {
   const nav = navigator as Navigator & { globalPrivacyControl?: boolean }

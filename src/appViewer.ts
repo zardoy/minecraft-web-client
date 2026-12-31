@@ -27,6 +27,10 @@ appViewer.onWorldStart = () => {
 
   if (appViewer.worldView) {
     watchOptionsAfterWorldViewInit(appViewer.worldView)
+    // land beyond the render distance that nobody has loaded yet: only the world generator of a local server can tell what it looks like
+    appViewer.worldView.landGenerator = async chunks => {
+      return localServer?.players.find(player => player.username === bot.username)?.world.land?.(chunks)
+    }
   }
 }
 
@@ -95,9 +99,6 @@ export const modalStackUpdateChecks = () => {
   appViewer.inWorldRenderingConfig.foreground = activeModalStack.length === 0
 }
 subscribe(activeModalStack, modalStackUpdateChecks)
-
-/** Chunks that received `update_light` before worldView finished the initial load. */
-const pendingUpdateLightRelight = new Set<string>()
 
 const connectAppWorldViewToBot = () => {
   const entitiesObjectData = new Map<string, number>()
@@ -202,9 +203,9 @@ const connectAppWorldViewToBot = () => {
         appViewer.worldView?.waitingSpiralChunksLoad[`${pos.x},${pos.z}`](true)
         delete appViewer.worldView?.waitingSpiralChunksLoad[`${pos.x},${pos.z}`]
       } else if (appViewer.worldView?.loadedChunks[`${pos.x},${pos.z}`]) {
-        void appViewer.worldView?.loadChunk(pos, false, 'Received another chunkColumnLoad event while already loaded')
+        void appViewer.worldView?.loadChunk(pos, 'Received another chunkColumnLoad event while already loaded')
       } else {
-        void appViewer.worldView?.loadChunk(pos, false, 'chunkColumnLoad')
+        void appViewer.worldView?.loadChunk(pos, 'chunkColumnLoad')
       }
       appViewer.worldView?.chunkProgress()
     },
@@ -237,25 +238,17 @@ const connectAppWorldViewToBot = () => {
   } satisfies Partial<BotEvents>
 
 
-  appViewer.worldView?.on('loadChunk', (data) => {
-    if (data.isLightUpdate) return
-    const key = `${data.x},${data.z}`
-    if (!pendingUpdateLightRelight.delete(key)) return
-    void appViewer.worldView?.loadChunk(new Vec3(data.x, 0, data.z), true, 'update_light-pending')
+  // before 1.18 the light comes in its own packet, a column that is not shown yet is sent with the light it has by then
+  bot._client.on('update_light', ({ chunkX, chunkZ }) => {
+    if (appViewer.worldView?.loadedChunks[updateLightRemeshBlockKey(chunkX, chunkZ)]) {
+      // Coalesced by the renderer: at most one light reload per column per frame.
+      appViewer.worldView.queueLightRemesh(chunkX * 16, chunkZ * 16)
+    }
   })
 
-  bot._client.on('update_light', ({ chunkX, chunkZ }) => {
-    const key = updateLightRemeshBlockKey(chunkX, chunkZ)
-    const bx = chunkX * 16
-    const bz = chunkZ * 16
-    const waiting = !!appViewer.worldView?.waitingSpiralChunksLoad[key]
-    const loaded = !!appViewer.worldView?.loadedChunks[key]
-    if (!waiting && loaded) {
-      // Coalesced by the renderer: at most one light reload per column per frame.
-      appViewer.worldView?.queueLightRemesh(bx, bz)
-    } else if (!loaded) {
-      pendingUpdateLightRelight.add(key)
-    }
+  // the text of a sign can come after its block; mineflayer listens too and has it in the world by now
+  bot._client.on('tile_entity_data', ({ location }) => {
+    appViewer.worldView?.sendBlockEntities([`${location.x},${location.y},${location.z}`])
   })
 
   for (const [evt, listener] of Object.entries(eventListeners)) {
