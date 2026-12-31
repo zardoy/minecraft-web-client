@@ -12,6 +12,7 @@ import SingleplayerProvider from './react/SingleplayerProvider'
 import CreateWorldProvider from './react/CreateWorldProvider'
 import AppStatusProvider from './react/AppStatusProvider'
 import CrashRecoveryProvider from './react/CrashRecoveryProvider'
+import OffscreenRendererWarning from './react/OffscreenRendererWarning'
 import SelectOption from './react/SelectOption'
 import SettingReloadModal from './react/SettingReloadModal'
 import DroppedWorldScreen from './react/worldDrop/DroppedWorldScreen'
@@ -259,6 +260,7 @@ const AppBase = () => {
             <CreateWorldProvider />
             <AppStatusProvider />
             <CrashRecoveryProvider />
+            <OffscreenRendererWarning />
             <KeybindingsScreenProvider />
             <VoiceChatConsentProvider />
             <VoiceChatMenuProvider />

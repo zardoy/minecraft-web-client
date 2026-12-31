@@ -13,6 +13,8 @@ import {
 } from 'minecraft-renderer/src/graphicsBackend/rendererDefaultOptions'
 import { gameAdditionalState, miscUiState, showModal } from './globalState'
 import { stableRenderDistance } from './crashRecovery'
+import { isOffscreenRenderer } from './offscreenRenderer'
+import { showOffscreenRendererWarning } from './react/OffscreenRendererWarning'
 import { currentDeviceInfo } from './worldgen/lowMemoryDevice'
 import { AppOptions, options } from './optionsStorage'
 import { showResetSettingsModal } from './react/AllSettingsEditor'
@@ -307,7 +309,11 @@ const BackendRow = () => {
       choices={choices}
       value={id ?? ''}
       arrows={false}
-      onChange={value => { options.activeRenderer = value }}
+      onChange={value => {
+        const apply = () => { options.activeRenderer = value }
+        if (isOffscreenRenderer(value) && !isOffscreenRenderer(id)) showOffscreenRendererWarning(value, apply)
+        else apply()
+      }}
     />
   </SettingRow>
 }

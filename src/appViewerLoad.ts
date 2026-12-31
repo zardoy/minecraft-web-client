@@ -8,7 +8,7 @@ import {
   createGraphicsBackendWebGPUOffThread
 } from 'minecraft-renderer/src'
 import { beforeRenderFrame } from './beforeRenderFrame'
-import { options } from './optionsStorage'
+import { options, setRendererForDefaults } from './optionsStorage'
 import { appViewer, modalStackUpdateChecks } from './appViewer'
 import { miscUiState } from './globalState'
 import { watchOptionsAfterViewerInit } from './watchOptions'
@@ -59,6 +59,7 @@ const loadBackend = async () => {
   await appViewer.loadBackend(backend)
   const activeId = appViewer.backend?.id
   activeGraphics.api = activeId ? (activeId.startsWith('webgpu') ? 'WebGPU' : 'WebGL') : undefined
+  if (activeId) setRendererForDefaults(activeGraphics.api === 'WebGPU')
   modalStackUpdateChecks()
 }
 window.loadBackend = loadBackend
@@ -107,7 +108,9 @@ export const appLoadBackend = async () => {
 
   // reset backend when renderer changes
   subscribeKey(options, 'activeRenderer', async () => {
-    await restartWorldRenderer()
+    // without this a renderer picked in the main menu was used only after a page reload
+    if (appViewer.currentDisplay === 'menu') await loadBackend()
+    else await restartWorldRenderer()
   })
   customEvents.on('gameLoaded', () => {
     if (activeGraphics.api === 'WebGPU') showMiniNotification('WebGPU active', pixelartIcons.zap)

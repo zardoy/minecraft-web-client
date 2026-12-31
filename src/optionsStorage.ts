@@ -2,11 +2,14 @@ import { proxy, subscribe } from 'valtio/vanilla'
 import { subscribeKey } from 'valtio/utils'
 import { omitObj } from '@zardoy/utils'
 import { migrateRendererOptions } from 'minecraft-renderer/src/graphicsBackend/rendererDefaultOptions'
+import { detectGpuRenderer, isWeakMobileGpu } from 'minecraft-renderer/src/graphicsBackend/gpuTier'
 import { appQueryParams, appQueryParamsArray } from './appParams'
 import type { AppConfig } from './appConfig'
 import { appStorage } from './react/appStorageProvider'
 import { miscUiState } from './globalState'
 import { defaultOptions } from './defaultOptions'
+import { defaultRenderDistance } from './renderDistanceDefault'
+import { currentDeviceInfo } from './worldgen/lowMemoryDevice'
 
 const isDev = process.env.NODE_ENV === 'development'
 const initialAppConfig = process.env?.INLINED_APP_CONFIG as AppConfig ?? {}
@@ -70,13 +73,17 @@ const migrateOptions = (options: Partial<AppOptions & Record<string, any>>) => {
   delete options.enableMusic
   if (typeof options.multiplayerRenderDistance === 'number') {
     const mp = options.multiplayerRenderDistance
-    options.renderDistance = Math.max(options.renderDistance!, mp)
+    options.renderDistance = Math.max(options.renderDistance ?? 0, mp)
     delete options.multiplayerRenderDistance
   }
 
-  // ensure options.renderDistance is finite
-  if (!Number.isFinite(options.renderDistance!) || (options.renderDistance ?? 0) < 1) {
-    options.renderDistance = defaultOptions.renderDistance
+  if (options.renderDistance !== undefined && !(Number.isFinite(options.renderDistance) && options.renderDistance >= 1)) {
+    delete options.renderDistance
+  }
+  // from June to December 2026 the default (3) was saved for every player at the first start, so no later default reached anyone
+  if (!appStorage.renderDistanceIsChosen) {
+    if (options.renderDistance === 3) delete options.renderDistance
+    appStorage.renderDistanceIsChosen = true
   }
 
   migrateRendererOptions(options)
@@ -103,6 +110,15 @@ window.options = window.settings = options
 
 /** the settings as the page loaded them: a setting that applies after a reload is still pending while it differs from this */
 export const optionsAtPageLoad: Readonly<AppOptions> = JSON.parse(JSON.stringify(options))
+
+/** Some defaults depend on the renderer, and only a running one tells whether it is WebGPU. What the player chose stays. */
+export const setRendererForDefaults = (isWebgpu: boolean) => {
+  const isWeakGpu = isWeakMobileGpu(detectGpuRenderer())
+  defaultOptions.renderDistance = defaultRenderDistance(currentDeviceInfo(), { isWeakGpu, isWebgpu })
+  if ('renderDistance' in (initialAppConfig.defaultSettings ?? {}) || 'renderDistance' in appStorage.changedSettings) return
+  if (disabledSettings.value.has('renderDistance') || serverChangedSettings.value.has('renderDistance')) return
+  options.renderDistance = defaultOptions.renderDistance
+}
 
 export const resetOptions = () => {
   Object.assign(options, defaultOptions)

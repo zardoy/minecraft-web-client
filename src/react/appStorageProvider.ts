@@ -51,6 +51,8 @@ type StorageData = {
   /** the keybindings were saved (or migrated) after the mouse buttons became a part of them */
   keybindingsHaveMouse: boolean | undefined
   changedSettings: any
+  /** a saved render distance is the player's own choice (the default used to be saved too) */
+  renderDistanceIsChosen: boolean | undefined
   proxiesData: SavedProxiesData | undefined
   serversHistory: ServerHistoryEntry[]
   authenticatedAccounts: AuthenticatedAccount[]
@@ -66,6 +68,7 @@ const cookieStoreKeys: Array<keyof StorageData> = [
   'keybindings',
   'keybindingsHaveMouse',
   'changedSettings',
+  'renderDistanceIsChosen',
   'serversList',
 ]
 
@@ -216,6 +219,7 @@ const defaultStorageData: StorageData = {
   keybindings: undefined,
   keybindingsHaveMouse: undefined,
   changedSettings: {},
+  renderDistanceIsChosen: undefined,
   proxiesData: undefined,
   serversHistory: [],
   authenticatedAccounts: [],
