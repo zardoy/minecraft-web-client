@@ -27,6 +27,10 @@ appViewer.onWorldStart = () => {
 
   if (appViewer.worldView) {
     watchOptionsAfterWorldViewInit(appViewer.worldView)
+    // land beyond the render distance that nobody has loaded yet: only the world generator of a local server can tell what it looks like
+    appViewer.worldView.landGenerator = async chunks => {
+      return localServer?.players.find(player => player.username === bot.username)?.world.land?.(chunks)
+    }
   }
 }
 
@@ -240,6 +244,11 @@ const connectAppWorldViewToBot = () => {
       // Coalesced by the renderer: at most one light reload per column per frame.
       appViewer.worldView.queueLightRemesh(chunkX * 16, chunkZ * 16)
     }
+  })
+
+  // the text of a sign can come after its block; mineflayer listens too and has it in the world by now
+  bot._client.on('tile_entity_data', ({ location }) => {
+    appViewer.worldView?.sendBlockEntities([`${location.x},${location.y},${location.z}`])
   })
 
   for (const [evt, listener] of Object.entries(eventListeners)) {
