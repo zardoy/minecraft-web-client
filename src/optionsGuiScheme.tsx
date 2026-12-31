@@ -13,6 +13,8 @@ import {
 } from 'minecraft-renderer/src/graphicsBackend/rendererDefaultOptions'
 import { gameAdditionalState, miscUiState, showModal } from './globalState'
 import { stableRenderDistance } from './crashRecovery'
+import { isOffscreenRenderer } from './offscreenRenderer'
+import { showOffscreenRendererWarning } from './react/OffscreenRendererWarning'
 import { currentDeviceInfo } from './worldgen/lowMemoryDevice'
 import { AppOptions, options } from './optionsStorage'
 import { showResetSettingsModal } from './react/AllSettingsEditor'
@@ -287,27 +289,31 @@ const FrameLimitRow = () => {
 }
 
 /** what Auto picked on this device, and why it is not WebGPU */
-const describeAuto = (api: string | undefined) => {
+const describeAuto = (api: string | undefined, webglReason: string | undefined) => {
   const rule = 'Auto uses WebGPU, the faster one, where the browser and the graphics card support it, and WebGL everywhere else.'
   if (!api) return rule
-  const reason = api === 'WebGL' ? getAutoBackendChoice()?.reason : undefined
+  const reason = api === 'WebGL' ? webglReason ?? getAutoBackendChoice()?.reason : undefined
   return `Active now: ${api}${reason ? ` (${reason})` : ''}. ${rule}`
 }
 
 const BackendRow = () => {
   const { activeRenderer } = useSnapshot(options)
-  const { name, id } = useMemo(() => getCurrentGraphicsBackend(), [activeRenderer])
   const { api } = useSnapshot(activeGraphics)
+  const { name, id, webglReason } = useMemo(() => getCurrentGraphicsBackend(), [activeRenderer, api])
   const autoLabel = id === 'auto' && api ? `Auto (now ${api})` : 'Auto (WebGPU or WebGL)'
   const choices = appGraphicBackends.map(backend => [backend.id, backend.id === 'auto' ? autoLabel : backend.displayName ?? backend.id] as [string, string])
   const description = appGraphicBackends.find(b => b.id === id)?.description || `Draws the world: ${name}`
-  return <SettingRow label='Graphics Backend' description={id === 'auto' ? describeAuto(api) : description}>
+  return <SettingRow label='Graphics Backend' description={id === 'auto' ? describeAuto(api, webglReason) : description}>
     <ChoicePicker
       title='Change Renderer (Builtin Graphics Backends)'
       choices={choices}
       value={id ?? ''}
       arrows={false}
-      onChange={value => { options.activeRenderer = value }}
+      onChange={value => {
+        const apply = () => { options.activeRenderer = value }
+        if (isOffscreenRenderer(value) && !isOffscreenRenderer(id)) showOffscreenRendererWarning(value, apply)
+        else apply()
+      }}
     />
   </SettingRow>
 }
