@@ -1,6 +1,7 @@
 // Basic sounds for single file builds (they have no sounds.js / remote sounds): player hurt, footsteps, block place / break,
-// a few UI and item sounds and one music track, re-encoded small (mono mp3) and inlined into the html as a JSON script.
-// The client picks them up in src/sounds/embeddedSounds.ts. Needs ffmpeg; without it the build goes on without sounds.
+// a few UI and item sounds and one music track, inlined into the html as a JSON script.
+// The client picks them up in src/sounds/embeddedSounds.ts. The effects are the same files a hosted client loads. Only the music is
+// re-encoded small, that needs ffmpeg; without it the build goes on without music.
 // Sources: MC_SOUNDS_DIR (a local checkout of the sounds repo, <dir>/minecraft/sounds/<file>.mp3) or the remote baseUrl from sounds.js.
 // usage: node scripts/embeddedSounds.mjs [out.json]   (also called by rsbuild.config.ts for single file builds)
 import fs from 'node:fs'
@@ -21,7 +22,6 @@ const EVENTS = [
 /** music is big: only these tracks are kept in music.game */
 const MUSIC_FILES = new Set(['music/game/wet_hands'])
 
-const SFX_ARGS = ['-ac', '1', '-ar', '22050', '-b:a', '32k']
 const MUSIC_ARGS = ['-ac', '1', '-ar', '32000', '-b:a', '48k']
 
 const versionToNumber = (ver) => {
@@ -85,18 +85,22 @@ const readSource = async (file, baseUrl) => {
   return download(`${baseUrl.replace(/\/$/, '')}/minecraft/sounds/${file}.mp3`)
 }
 
-const encode = async (file, baseUrl) => {
+/**
+ * Effects go in unchanged: they are small, and most of a grass footstep is above 8 kHz, which a low bitrate cuts off (it sounded dull and quiet).
+ * Music is 1.4 MB per track and has nothing up there.
+ */
+const readPacked = async (file, baseUrl) => {
   const isMusic = file.startsWith('music/')
-  const out = path.join(CACHE_DIR, `${file}.${isMusic ? 'm' : 's'}.mp3`)
+  const out = path.join(CACHE_DIR, `${file}${isMusic ? '.m' : ''}.mp3`)
   if (!fs.existsSync(out)) {
     fs.mkdirSync(path.dirname(out), { recursive: true })
     const src = `${out}.src.mp3`
-    // encode next to the cache entry and publish it only once ffmpeg succeeded: an interrupted run must not leave a truncated file that later builds embed
+    // write next to the cache entry and publish it only once it is complete: an interrupted run must not leave a truncated file that later builds embed
     const tmp = `${out}.tmp.mp3`
     try {
       fs.writeFileSync(src, await readSource(file, baseUrl))
-      execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', src, ...(isMusic ? MUSIC_ARGS : SFX_ARGS), '-codec:a', 'libmp3lame', tmp])
-      fs.renameSync(tmp, out)
+      if (isMusic) execFileSync('ffmpeg', ['-v', 'error', '-y', '-i', src, ...MUSIC_ARGS, '-codec:a', 'libmp3lame', tmp])
+      fs.renameSync(isMusic ? tmp : src, out)
     } finally {
       fs.rmSync(src, { force: true })
       fs.rmSync(tmp, { force: true })
@@ -105,12 +109,10 @@ const encode = async (file, baseUrl) => {
   return fs.readFileSync(out)
 }
 
-/** @returns {Promise<string | null>} JSON `{ map: { [version]: { "id;event": "volume;file;weight,..." } }, files: { [file]: base64 } }` */
+/** @returns {Promise<string>} JSON `{ map: { [version]: { "id;event": "volume;file;weight,..." } }, files: { [file]: base64 } }` */
 export const buildEmbeddedSounds = async ({ minVersion = process.env.MIN_MC_VERSION, maxVersion = process.env.MAX_MC_VERSION } = {}) => {
-  if (!hasFfmpeg()) {
-    console.warn('[embedded sounds] ffmpeg not found, the single file build will have no sounds')
-    return null
-  }
+  const withMusic = hasFfmpeg()
+  if (!withMusic) console.warn('[embedded sounds] ffmpeg not found, the single file build will have no music')
   const { allSoundsMap, meta } = await loadSoundsMap()
   const min = minVersion ? versionToNumber(minVersion) : 0
   const max = maxVersion ? versionToNumber(maxVersion) : Infinity
@@ -123,7 +125,7 @@ export const buildEmbeddedSounds = async ({ minVersion = process.env.MIN_MC_VERS
     for (const [key, packed] of Object.entries(sounds)) {
       const name = key.split(';')[1]
       const isMusic = name === 'music.game'
-      if (!isMusic && !EVENTS.some(re => re.test(name))) continue
+      if (isMusic ? !withMusic : !EVENTS.some(re => re.test(name))) continue
       const variants = packed.split(',').filter(v => !isMusic || MUSIC_FILES.has(v.split(';')[1]))
       if (!variants.length) continue
       for (const v of variants) files.add(v.split(';')[1])
@@ -134,7 +136,7 @@ export const buildEmbeddedSounds = async ({ minVersion = process.env.MIN_MC_VERS
   const out = {}
   let bytes = 0
   for (const file of [...files].sort()) {
-    const data = await encode(file, meta.baseUrl)
+    const data = await readPacked(file, meta.baseUrl)
     bytes += data.length
     out[file] = data.toString('base64')
   }
