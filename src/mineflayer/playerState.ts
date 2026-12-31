@@ -224,7 +224,8 @@ export class PlayerStateControllerMain {
         hasSkyLight = data.dimension.value.has_skylight.value
       } catch {}
       this.reactive.lightingDisabled = bot.game.dimension === 'the_nether' || bot.game.dimension === 'the_end' || !hasSkyLight
-      let cardinalLight = 'default'
+      // since 1.19 the packet only has the name of the dimension
+      let cardinalLight = bot.game.dimension === 'the_nether' ? 'nether' : 'default'
       try {
         cardinalLight = data.dimension.value.effects.value === 'minecraft:the_nether' ? 'nether' : 'default'
       } catch {}

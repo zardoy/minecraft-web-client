@@ -1,7 +1,7 @@
 import { lastConnectOptions } from '../../appStatus'
+import unpackInSteps from '../unpackInSteps'
 import mouse from './mouse'
 import packetsPatcher from './packetsPatcher'
-import mapChunkListener from './mapChunkListener'
 import { localRelayServerPlugin } from './packetsRecording'
 import ping from './ping'
 import webFeatures from './webFeatures'
@@ -9,7 +9,7 @@ import webFeatures from './webFeatures'
 // register
 webFeatures()
 packetsPatcher()
-mapChunkListener()
+unpackInSteps()
 
 
 customEvents.on('mineflayerBotCreated', () => {

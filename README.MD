@@ -58,6 +58,11 @@ However, it's known that these browsers have issues:
 
 **Vivaldi**: Disable Controls -> *Raw Input* in game settings if experiencing issues
 
+**Safari on iOS**: one frame is skipped every time a finger touches the screen, so the picture stops for about 33 ms instead of 17 ms. This comes from Safari and not from the game: an empty page that only draws a moving bar has it too (iPhone 14 Pro, iOS 26.5.2, December 2026: 27 of 28 taps). Lifting or moving the finger does not do it.
+
+- A drawing loop in a worker is not interrupted (0 of 28 taps on the same page), so *Graphics Backend* -> *WebGPU Offscreen* should avoid it. But Safari runs that loop on a timer, not in step with the screen, so it is not the default.
+- To check whether a newer iOS fixed it, open [`docs/ios-touch-frame-skip.html`](docs/ios-touch-frame-skip.html) on the phone (for example `npx serve docs` and the address of your computer) and tap ten times. It counts the taps with a skipped frame, on the main thread and in a worker. Fixed means 0 on the main thread.
+
 ### Versions Support
 
 Server versions 1.8 - 1.21.5 are supported.

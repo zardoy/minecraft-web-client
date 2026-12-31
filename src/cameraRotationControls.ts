@@ -23,7 +23,8 @@ export function onCameraMove (e: MouseEvent | CameraMoveEvent) {
   if (getPlayerStateUtils(appViewer.playerState.reactive).isSpectatingEntity()) return
   const now = performance.now()
   // todo: limit camera movement for now to avoid unexpected jumps
-  if (now - lastMouseMove < 4 && !options.preciseMouseInput) return
+  // not for touch: two finger movements often arrive together, and leaving one out makes the camera turn unevenly
+  if (now - lastMouseMove < 4 && !options.preciseMouseInput && e.type !== 'touchmove') return
   lastMouseMove = now
   let { mouseSensX, mouseSensY } = options
   if (mouseSensY === -1) mouseSensY = mouseSensX

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Does a tap skip a frame?</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #123; color: #fff; font: 17px/1.5 sans-serif; touch-action: none; -webkit-user-select: none; user-select: none }
+  #text { padding: 60px 20px 0; white-space: pre-line; pointer-events: none }
+  canvas { position: fixed; left: 0; width: 100%; height: 40px }
+</style>
+</head>
+<body>
+<div id="text">Tap ten times, about once per second.</div>
+<canvas id="main" width="400" height="40" style="bottom: 120px"></canvas>
+<canvas id="worker" width="400" height="40" style="bottom: 60px"></canvas>
+<script>
+// Counts the taps with a skipped frame, for a page that does nothing but draw a moving bar: once on the main thread, once in a worker.
+// See "Browser Notes" in the README.
+const loop = (canvas, onFrame) => {
+  const context = canvas.getContext('2d')
+  const frame = () => {
+    const now = performance.timeOrigin + performance.now()
+    context.clearRect(0, 0, 400, 40)
+    context.fillStyle = '#8cf'
+    context.fillRect((now / 5) % 400, 0, 30, 40)
+    onFrame(now)
+    requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+}
+const frames = { main: [], worker: [] }
+const keep = (name, time) => {
+  frames[name].push(time)
+  if (frames[name].length > 600) frames[name].splice(0, 300)
+}
+loop(document.getElementById('main'), time => keep('main', time))
+
+const source = `const loop = ${loop}; onmessage = e => loop(e.data, time => postMessage(time))`
+const worker = new Worker(URL.createObjectURL(new Blob([source], { type: 'text/javascript' })))
+worker.onmessage = e => keep('worker', e.data)
+const offscreen = document.getElementById('worker').transferControlToOffscreen()
+worker.postMessage(offscreen, [offscreen])
+
+const taps = { main: [], worker: [] }
+const median = list => [...list].sort((a, b) => a - b)[list.length >> 1]
+/** Longest time between two frames around a tap, in frames. */
+const longest = (name, tap) => {
+  const all = frames[name]
+  const gaps = all.slice(1).map((time, i) => time - all[i])
+  return Math.max(...gaps.filter((_, i) => all[i + 1] > tap - 40 && all[i] < tap + 60)) / median(gaps)
+}
+addEventListener('pointerdown', () => {
+  const tap = performance.timeOrigin + performance.now()
+  setTimeout(() => {
+    for (const name in taps) taps[name].push(longest(name, tap))
+    window.result = Object.fromEntries(Object.entries(taps).map(([name, list]) => [name, { taps: list.length, skipped: list.filter(gap => gap > 1.4).length, longest: list.map(gap => +gap.toFixed(2)), frameMs: +median(frames[name].slice(1).map((time, i) => time - frames[name][i])).toFixed(1) }]))
+    document.getElementById('text').textContent = `Taps with a skipped frame\nMain thread: ${result.main.skipped} of ${result.main.taps}\nWorker: ${result.worker.skipped} of ${result.worker.taps}\n(one frame: ${result.main.frameMs} ms / ${result.worker.frameMs} ms)`
+  }, 300)
+})
+</script>
+</body>
+</html>

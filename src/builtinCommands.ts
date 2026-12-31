@@ -1,7 +1,6 @@
 import fs from 'fs'
 import { join } from 'path'
 import JSZip from 'jszip'
-import { getThreeJsRendererMethods } from 'minecraft-renderer/src/three/threeJsMethods'
 import { fsState, readLevelDat } from './loadSave'
 import { closeWan, openToWanAndCopyJoinLink } from './localServerMultiplayer'
 import { copyFilesAsync, uniqueFileNameFromWorldName } from './browserfs'
@@ -132,13 +131,6 @@ export const commands: Array<{
       writeText(`Copied position to clipboard: ${formatted}`)
     }
   },
-  {
-    command: ['/mesherlog'],
-    alwaysAvailable: true,
-    invoke () {
-      getThreeJsRendererMethods()?.downloadMesherLog()
-    }
-  }
 ]
 //@ts-format-ignore-endregion
 

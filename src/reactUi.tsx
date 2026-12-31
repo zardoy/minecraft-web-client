@@ -12,6 +12,7 @@ import SingleplayerProvider from './react/SingleplayerProvider'
 import CreateWorldProvider from './react/CreateWorldProvider'
 import AppStatusProvider from './react/AppStatusProvider'
 import CrashRecoveryProvider from './react/CrashRecoveryProvider'
+import OffscreenRendererWarning from './react/OffscreenRendererWarning'
 import SelectOption from './react/SelectOption'
 import SettingReloadModal from './react/SettingReloadModal'
 import DroppedWorldScreen from './react/worldDrop/DroppedWorldScreen'
@@ -40,6 +41,7 @@ import { useIsModalActive, useIsWidgetActive } from './react/utilsApp'
 import GlobalSearchInput from './react/GlobalSearchInput'
 import TouchAreasControlsProvider from './react/TouchAreasControlsProvider'
 import NotificationProvider, { showNotification } from './react/NotificationProvider'
+import MiniNotification from './react/MiniNotification'
 import HotbarRenderApp from './react/HotbarRenderApp'
 import Crosshair from './react/Crosshair'
 import ButtonAppProvider from './react/ButtonAppProvider'
@@ -258,6 +260,7 @@ const AppBase = () => {
             <CreateWorldProvider />
             <AppStatusProvider />
             <CrashRecoveryProvider />
+            <OffscreenRendererWarning />
             <KeybindingsScreenProvider />
             <VoiceChatConsentProvider />
             <VoiceChatMenuProvider />
@@ -272,6 +275,7 @@ const AppBase = () => {
             <SignInMessageProvider />
             <PacketsReplayProvider />
             <NotificationProvider />
+            <MiniNotification />
             <ModsPage />
             <SelectOption />
             <SettingReloadModal />

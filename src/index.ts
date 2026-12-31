@@ -100,7 +100,7 @@ import { states } from 'minecraft-protocol'
 import { initMotionTracking } from './react/uiMotion'
 import { UserError } from './mineflayer/userError'
 import { startLocalReplayServer } from './packetsReplay/replayPackets'
-import { preloadMesherWorkerScript } from './core/mesherWorkerPreload'
+import { preloadMesherWorkerScripts } from './core/mesherWorkerPreload'
 import { createFullScreenProgressReporter, createWrappedProgressReporter, ProgressReporter } from './core/progressReporter'
 import { registerOpenBenchmarkListener } from './benchmark'
 import { tryHandleBuiltinCommand } from './builtinCommands'
@@ -111,6 +111,7 @@ import { selectBestProxy } from './core/proxyAutoSelect'
 import { resolveAuthProxy } from './core/authProxy'
 import { getConnectProxy, getCurrentUsername, getProxiesData } from './react/ServersList'
 import { versionToNumber } from 'mc-assets/dist/utils'
+import { setRenderDistance } from './utils'
 import { isPlayground } from './playgroundIntegration'
 import { isWorldgenPerf, startWorldgenPerf } from './worldgen/perf'
 import { appLoadBackend } from './appViewerLoad'
@@ -224,8 +225,6 @@ export async function connect (connectOptions: ConnectOptions) {
     const parsedServer = parseServerAddress(connectOptions.server)
     updateServerConnectionHistory(parsedServer.host, connectOptions.botVersion)
   }
-
-  const { renderDistance } = options
 
   const parsedServer = parseServerAddress(connectOptions.server)
   const server = { host: parsedServer.host, port: parsedServer.port }
@@ -397,7 +396,7 @@ export async function connect (connectOptions: ConnectOptions) {
   let localReplaySession: ReturnType<typeof startLocalReplayServer> | undefined
   let lastKnownKickReason = undefined as string | undefined
   try {
-    await progress.executeWithMessage('Loading mesher', 'preload-mesher', preloadMesherWorkerScript)
+    await progress.executeWithMessage('Loading mesher', 'preload-mesher', preloadMesherWorkerScripts)
 
     const serverOptions = defaultsDeep({}, connectOptions.serverOverrides ?? {}, options.localServerOptions, defaultServerOptions)
     Object.assign(serverOptions, connectOptions.serverOverridesFlat ?? {})
@@ -685,7 +684,7 @@ export async function connect (connectOptions: ConnectOptions) {
         }
       } : undefined,
       username,
-      viewDistance: renderDistance,
+      viewDistance: options.renderDistance,
       checkTimeoutInterval: 240 * 1000,
       // noPongTimeout: 240 * 1000,
       closeTimeout: 240 * 1000,
@@ -926,10 +925,13 @@ export async function connect (connectOptions: ConnectOptions) {
 
       console.log('bot spawned - starting viewer')
       markWorldOpen()
+      const { renderDistance } = options
       await appViewer.startWorld(bot.world, renderDistance)
       if (appViewer.backend) {
         void appViewer.worldView!.init(bot.entity.position, bot)
       }
+      // a link that joins at once: the default comes with the renderer, maybe after the server was told how far to send
+      if (bot.settings.viewDistance !== renderDistance) setRenderDistance()
 
       initMotionTracking()
 

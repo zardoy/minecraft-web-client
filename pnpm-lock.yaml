@@ -9,8 +9,8 @@ overrides:
   '@nxg-org/mineflayer-physics-util': https://github.com/zardoy/mineflayer-physics-utils
   buffer: ^6.0.3
   vec3: 0.1.10
-  three: 0.184.0
-  '@types/three': 0.184.0
+  three: 0.188.0
+  '@types/three': 0.188.0
   diamond-square: github:zardoy/diamond-square
   prismarine-block: github:zardoy/prismarine-block#next-era
   prismarine-world: github:zardoy/prismarine-world#next-era
@@ -126,8 +126,8 @@ importers:
         specifier: ^10.0.12
         version: 10.1.6
       flying-squid:
-        specifier: npm:@zardoy/flying-squid@^0.0.173
-        version: '@zardoy/flying-squid@0.0.173(encoding@0.1.13)'
+        specifier: npm:@zardoy/flying-squid@^0.0.175
+        version: '@zardoy/flying-squid@0.0.175(encoding@0.1.13)'
       framer-motion:
         specifier: ^12.9.2
         version: 12.9.2(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -165,8 +165,8 @@ importers:
         specifier: github:PrismarineJS/node-minecraft-protocol#master
         version: https://codeload.github.com/PrismarineJS/node-minecraft-protocol/tar.gz/dacf62ef40cc559429537a303ac246ee9cede175(patch_hash=09462c5aa19586a0c2b55f33724cda3e415281669f5b11f7d3c8470e9eea7b99)(encoding@0.1.13)
       minecraft-renderer:
-        specifier: ^0.1.160
-        version: 0.1.160(@types/react@18.3.18)(contro-max@0.1.13(typescript@5.5.4))(mc-assets@0.2.91)(minecraft-data@3.117.0)(react@18.3.1)(three@0.184.0)
+        specifier: ^0.1.163
+        version: 0.1.163(@types/react@18.3.18)(contro-max@0.1.13(typescript@5.5.4))(mc-assets@0.2.91)(minecraft-data@3.117.0)(react@18.3.1)(three@0.188.0)
       mineflayer-item-map-downloader:
         specifier: github:zardoy/mineflayer-item-map-downloader
         version: https://codeload.github.com/zardoy/mineflayer-item-map-downloader/tar.gz/a8d210ecdcf78dd082fa149a96e1612cc9747824(patch_hash=a731ebbace2d8790c973ab3a5ba33494a6e9658533a9710dd8ba36f86db061ad)(encoding@0.1.13)
@@ -301,8 +301,8 @@ importers:
         specifier: ^0.17.1
         version: 0.17.3
       '@types/three':
-        specifier: 0.184.0
-        version: 0.184.0
+        specifier: 0.188.0
+        version: 0.188.0
       '@types/ua-parser-js':
         specifier: ^0.7.39
         version: 0.7.39
@@ -355,8 +355,8 @@ importers:
         specifier: ^0.2.91
         version: 0.2.91
       minecraft-worldgen:
-        specifier: ^0.1.10
-        version: 0.1.10
+        specifier: ^0.1.13
+        version: 0.1.13
       mineflayer:
         specifier: github:zardoy/mineflayer#gen-the-master
         version: https://codeload.github.com/zardoy/mineflayer/tar.gz/b8ed1f7e4b0dc13ce0565fa8fbcaef7325f1a17a(encoding@0.1.13)
@@ -388,8 +388,8 @@ importers:
         specifier: ^3.0.0
         version: 3.0.0
       three:
-        specifier: 0.184.0
-        version: 0.184.0
+        specifier: 0.188.0
+        version: 0.188.0
       timers-browserify:
         specifier: ^2.0.12
         version: 2.0.12
@@ -988,8 +988,8 @@ packages:
     peerDependencies:
       react: ^18.2.0
 
-  '@dimforge/rapier3d-compat@0.12.0':
-    resolution: {integrity: sha512-uekIGetywIgopfD97oDL5PfeezkFpNhwlzlaEYNOA0N6ghdsOvh/HYjSMek5Q2O1PYvRSDFcqFVJl4r4ZBwOow==}
+  '@dimforge/rapier3d-compat@0.21.0':
+    resolution: {integrity: sha512-tCl1HPGwOhn5aCQbgqWbOH+Nx/5fnr3IPAnzQuR7zIhC/raqi2yxC6LhvZqjdI2El5hQgY5RDAwDrAjAi2FdPA==}
 
   '@discoveryjs/json-ext@0.5.7':
     resolution: {integrity: sha512-dBVuXR082gk3jsFp7Rd/JI4kytwGHecnCoTtXFb7DB6CNHp4rg5k1bhg0nWdLGLnOV71lmDzGQaLMy8iPLY0pw==}
@@ -2929,8 +2929,8 @@ packages:
   '@types/stats.js@0.17.3':
     resolution: {integrity: sha512-pXNfAD3KHOdif9EQXZ9deK82HVNaXP5ZIF5RP2QG6OQFNTaY2YIetfrE9t528vEreGQvEPRDDc8muaoYeK0SxQ==}
 
-  '@types/three@0.184.0':
-    resolution: {integrity: sha512-4mY2tZAu0y0B0567w7013BBXSpsP0+Z48NJvmNo4Y/Pf76yCyz6Jw4P3tUVs10WuYNXXZ+wmHyGWpCek3amJxA==}
+  '@types/three@0.188.0':
+    resolution: {integrity: sha512-3X6QHg/isN1e9lCVKr2nrKGTSYQ20j2qRn1YMDOJi1RK2fIpGarD6X6T5+s+o4Tr7Dl6Y4GG6fLKzS70UQTJzw==}
 
   '@types/ua-parser-js@0.7.39':
     resolution: {integrity: sha512-P/oDfpofrdtF5xw433SPALpdSchtJmY7nsJItf8h3KXqOslkbySh8zq4dSWXH2oTjRvJ5PczVEoCZPow6GicLg==}
@@ -3147,8 +3147,8 @@ packages:
     resolution: {integrity: sha512-6xm38yGVIa6mKm/DUCF2zFFJhERh/QWp1ufm4cNUvxsONBmfPg8uZ9pZBdOmF6qFGr/HlT6ABBkCSx/dlEtvWg==}
     engines: {node: '>=12 <14 || 14.2 - 14.9 || >14.10.0'}
 
-  '@zardoy/flying-squid@0.0.173':
-    resolution: {integrity: sha512-J9Bxf73eqhxxbdFzRHgIj9HgXAzcz6XeKqChPx86Ee/Z8l4IaQ6OV9XXpO0uDYoGqTvxbF8Yf7SAyXeT+V3fzA==}
+  '@zardoy/flying-squid@0.0.175':
+    resolution: {integrity: sha512-XcbvZrDchN2Jjdie8xQ7N9Axm0jAQd+C8eqjd7kNKCgMmTL9vEbQB/SWTXUIqYnwoAuX0d1vg3LFLSLPEgBluA==}
     engines: {node: '>=8'}
     hasBin: true
 
@@ -5682,14 +5682,14 @@ packages:
     version: 1.68.0
     engines: {node: '>=22'}
 
-  minecraft-renderer@0.1.160:
-    resolution: {integrity: sha512-nrGA4OHH5P70YlPcMPrMaSqkifbPZOcX/7SN9VSdkC2qgm0lO/VZS9gR3ywTImGrZQph7RGg5HftjfrkcxJTjA==}
+  minecraft-renderer@0.1.163:
+    resolution: {integrity: sha512-t5qfpPiLoxoRRitHUt7wkHrIhsfFSsCb0ZCvLLL41vUoxUPfEWVAioO+uo0riL5Ake1QOCa8uZQ+nWgOz8bxgA==}
     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
     peerDependencies:
       contro-max: '*'
       mc-assets: '>=0.2.91'
       minecraft-data: 3.117.0
-      three: 0.184.0
+      three: 0.188.0
     peerDependenciesMeta:
       contro-max:
         optional: true
@@ -5698,8 +5698,8 @@ packages:
       minecraft-data:
         optional: true
 
-  minecraft-worldgen@0.1.10:
-    resolution: {integrity: sha512-+g00Jki3+DauqlN09ICuc0YwKab3OBI8/u3NSXa8LCBRbo3D5gnmsHjAZ4woYcO2tFJDON/fbTeRhbiN67QPaA==}
+  minecraft-worldgen@0.1.13:
+    resolution: {integrity: sha512-rSFdM6+1X/MAwfqxQyC/y80PJUCOHsq2Xwbm4knJEy7i+I6NXw0ur80pKfDCrWsJVjxP1jw48dJ7VOndfFW+rw==}
     engines: {node: '>=18.0.0'}
     hasBin: true
 
@@ -7289,10 +7289,10 @@ packages:
   three-stdlib@2.36.1:
     resolution: {integrity: sha512-XyGQrFmNQ5O/IoKm556ftwKsBg11TIb301MB5dWNicziQBEs2g3gtOYIf7pFiLa0zI2gUwhtCjv9fmjnxKZ1Cg==}
     peerDependencies:
-      three: 0.184.0
+      three: 0.188.0
 
-  three@0.184.0:
-    resolution: {integrity: sha512-wtTRjG92pM5eUg/KuUnHsqSAlPM296brTOcLgMRqEeylYTh/CdtvKUvCyyCQTzFuStieWxvZb8mVTMvdPyUpxg==}
+  three@0.188.0:
+    resolution: {integrity: sha512-GaivmqgAanchd5Jcw3qV2BY6HwWjkJsYDIuG7MHFNAiVFqrJJjgUtZR+wfCNNIfoWb7pFGcI5nywzfeyvCamYg==}
 
   throttle-debounce@3.0.1:
     resolution: {integrity: sha512-dTEWWNu6JmeVXY0ZYoPuH5cRIwc0MeGbJwah9KUNYSJwommQpCzTySTpEe8Gs1J23aeWEuAobe4Ag7EHVt/LOg==}
@@ -8796,7 +8796,7 @@ snapshots:
       - react-dom
       - supports-color
 
-  '@dimforge/rapier3d-compat@0.12.0': {}
+  '@dimforge/rapier3d-compat@0.21.0': {}
 
   '@discoveryjs/json-ext@0.5.7': {}
 
@@ -10864,9 +10864,9 @@ snapshots:
 
   '@types/stats.js@0.17.3': {}
 
-  '@types/three@0.184.0':
+  '@types/three@0.188.0':
     dependencies:
-      '@dimforge/rapier3d-compat': 0.12.0
+      '@dimforge/rapier3d-compat': 0.21.0
       '@tweenjs/tween.js': 23.1.3
       '@types/stats.js': 0.17.3
       '@types/webxr': 0.5.21
@@ -11152,7 +11152,7 @@ snapshots:
       '@types/emscripten': 1.40.0
       tslib: 1.14.1
 
-  '@zardoy/flying-squid@0.0.173(encoding@0.1.13)':
+  '@zardoy/flying-squid@0.0.175(encoding@0.1.13)':
     dependencies:
       '@tootallnate/once': 2.0.0
       chalk: 5.4.1
@@ -11163,7 +11163,7 @@ snapshots:
       mc-bridge: 0.1.3(minecraft-data@3.117.0)
       minecraft-data: 3.117.0
       minecraft-protocol: https://codeload.github.com/PrismarineJS/node-minecraft-protocol/tar.gz/dacf62ef40cc559429537a303ac246ee9cede175(patch_hash=09462c5aa19586a0c2b55f33724cda3e415281669f5b11f7d3c8470e9eea7b99)(encoding@0.1.13)
-      minecraft-worldgen: 0.1.10
+      minecraft-worldgen: 0.1.13
       mkdirp: 2.1.6
       node-gzip: 1.1.2
       node-rsa: 1.1.1
@@ -14332,7 +14332,7 @@ snapshots:
       - encoding
       - supports-color
 
-  minecraft-renderer@0.1.160(@types/react@18.3.18)(contro-max@0.1.13(typescript@5.5.4))(mc-assets@0.2.91)(minecraft-data@3.117.0)(react@18.3.1)(three@0.184.0):
+  minecraft-renderer@0.1.163(@types/react@18.3.18)(contro-max@0.1.13(typescript@5.5.4))(mc-assets@0.2.91)(minecraft-data@3.117.0)(react@18.3.1)(three@0.188.0):
     dependencies:
       '@tweenjs/tween.js': 20.0.3
       '@types/events': 3.0.3
@@ -14347,8 +14347,8 @@ snapshots:
       skinview3d: 3.4.1
       stats-gl: 1.0.7
       stats.js: 0.17.0
-      three: 0.184.0
-      three-stdlib: 2.36.1(three@0.184.0)
+      three: 0.188.0
+      three-stdlib: 2.36.1(three@0.188.0)
       type-fest: 5.3.0
       typed-emitter: 2.1.0
       valtio: 1.13.2(@types/react@18.3.18)(react@18.3.1)
@@ -14362,7 +14362,7 @@ snapshots:
       - react
       - supports-color
 
-  minecraft-worldgen@0.1.10:
+  minecraft-worldgen@0.1.13:
     dependencies:
       adm-zip: 0.5.16
       prismarine-nbt: 2.8.0
@@ -16023,15 +16023,15 @@ snapshots:
 
   skinview3d@3.1.0:
     dependencies:
-      '@types/three': 0.184.0
+      '@types/three': 0.188.0
       skinview-utils: 0.7.1
-      three: 0.184.0
+      three: 0.188.0
 
   skinview3d@3.4.1:
     dependencies:
-      '@types/three': 0.184.0
+      '@types/three': 0.188.0
       skinview-utils: 0.7.1
-      three: 0.184.0
+      three: 0.188.0
 
   slash@3.0.0: {}
 
@@ -16342,7 +16342,7 @@ snapshots:
     dependencies:
       tslib: 2.8.1
 
-  three-stdlib@2.36.1(three@0.184.0):
+  three-stdlib@2.36.1(three@0.188.0):
     dependencies:
       '@types/draco3d': 1.4.10
       '@types/offscreencanvas': 2019.7.3
@@ -16350,9 +16350,9 @@ snapshots:
       draco3d: 1.5.7
       fflate: 0.6.10
       potpack: 1.0.2
-      three: 0.184.0
+      three: 0.188.0
 
-  three@0.184.0: {}
+  three@0.188.0: {}
 
   throttle-debounce@3.0.1: {}
 
