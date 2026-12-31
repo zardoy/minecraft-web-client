@@ -1,3 +1,4 @@
+import { getServerViewDistance } from './farChunks'
 import { gameAdditionalState, isGameActive, miscUiState } from './globalState'
 import { options } from './optionsStorage'
 import { displayHintsState } from './react/GlobalOverlayHints'
@@ -152,7 +153,7 @@ export const setRenderDistance = () => {
     renderDistance = 1 // mineflayer limitation workaround
   }
   bot.setSettings({
-    viewDistance: renderDistance
+    viewDistance: Math.max(renderDistance, getServerViewDistance())
   })
   if (zeroRenderDistance) {
     localServer!.players[0].view = 0
