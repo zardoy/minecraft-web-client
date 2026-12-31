@@ -1,6 +1,8 @@
 import { subscribeKey } from 'valtio/utils'
 import { preventThrottlingWithSound } from '../core/timers'
+import { keepScreenOn } from '../keepScreenOn'
 import { options } from '../optionsStorage'
+import { showNotification } from '../react/NotificationProvider'
 
 customEvents.on('mineflayerBotCreated', () => {
   const abortController = new AbortController()
@@ -17,47 +19,31 @@ customEvents.on('mineflayerBotCreated', () => {
     maybeGoBackgroundKickPrevention()
   })
 
-  // wake lock
-  const requestWakeLock = async () => {
-    if (!('wakeLock' in navigator)) {
-      console.warn('Wake Lock API is not supported in this browser')
-      return
-    }
-
-    if (options.preventSleep && !bot.wakeLock && !bot.lockRequested) {
-      bot.lockRequested = true
-      bot.wakeLock = await navigator.wakeLock.request('screen').finally(() => {
-        bot.lockRequested = false
-      })
-
-      bot.wakeLock.addEventListener('release', () => {
-        bot.wakeLock = undefined
-      }, {
-        once: true,
-      })
-    }
-
-    if (!options.preventSleep && bot.wakeLock) {
-      void bot.wakeLock.release()
-    }
-  }
+  const currentBot = bot
+  const screenLock = keepScreenOn({
+    isWanted: () => options.preventSleep && !!navigator.wakeLock,
+    request: async () => navigator.wakeLock.request('screen'),
+    onChange (lock) {
+      currentBot.wakeLock = lock
+    },
+    onRefused (err) {
+      console.warn('Screen wake lock refused', err)
+      showNotification('The screen may turn off', 'The browser did not allow "Prevent Device Sleep". Low power mode can be the reason.')
+    },
+    gestures: document,
+    signal: abortController.signal,
+  })
+  screenLock.update()
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') {
-      // we are back to the tab, request wake lock again
-      void requestWakeLock()
-    }
+    // the browser releases the lock of a hidden tab
+    if (document.visibilityState === 'visible') screenLock.update()
   }, {
     signal: abortController.signal,
   })
-  void requestWakeLock()
-  subscribeKey(options, 'preventSleep', (value) => {
-    void requestWakeLock()
-  })
+  const unsubscribePreventSleep = subscribeKey(options, 'preventSleep', () => screenLock.update())
 
   bot.on('end', () => {
-    if (bot.wakeLock) {
-      void bot.wakeLock.release()
-    }
+    unsubscribePreventSleep()
     abortController.abort()
   })
 })
@@ -66,6 +52,5 @@ declare module 'mineflayer' {
   interface Bot {
     backgroundKickPrevention?: boolean
     wakeLock?: WakeLockSentinel
-    lockRequested?: boolean
   }
 }
