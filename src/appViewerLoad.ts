@@ -1,3 +1,4 @@
+import { proxy } from 'valtio'
 import { subscribeKey } from 'valtio/utils'
 import {
   createGraphicsBackendSingleThread,
@@ -11,7 +12,9 @@ import { options } from './optionsStorage'
 import { appViewer, modalStackUpdateChecks } from './appViewer'
 import { miscUiState } from './globalState'
 import { watchOptionsAfterViewerInit } from './watchOptions'
+import { pixelartIcons } from './react/PixelartIcon'
 import { showNotification } from './react/NotificationProvider'
+import { showMiniNotification } from './react/MiniNotification'
 
 // the first one is the default ('auto' option): WebGPU where the browser has it, three.js/WebGL otherwise
 export const appGraphicBackends = [
@@ -25,6 +28,9 @@ export const appGraphicBackends = [
 
 /** WebGPU lost its device: WebGL until the page is reloaded, whatever the setting says. */
 let isWebgpuLost = false
+
+/** What the renderer that runs now draws with. The setting alone does not tell: Auto decides when it loads. */
+export const activeGraphics = proxy({ api: undefined as 'WebGPU' | 'WebGL' | undefined })
 
 export const getCurrentGraphicsBackend = () => {
   const saved = options.activeRenderer
@@ -49,7 +55,10 @@ const loadBackend = async () => {
   if (appViewer.backend) {
     appViewer.disconnectBackend()
   }
+  activeGraphics.api = undefined
   await appViewer.loadBackend(backend)
+  const activeId = appViewer.backend?.id
+  activeGraphics.api = activeId ? (activeId.startsWith('webgpu') ? 'WebGPU' : 'WebGL') : undefined
   modalStackUpdateChecks()
 }
 window.loadBackend = loadBackend
@@ -99,6 +108,9 @@ export const appLoadBackend = async () => {
   // reset backend when renderer changes
   subscribeKey(options, 'activeRenderer', async () => {
     await restartWorldRenderer()
+  })
+  customEvents.on('gameLoaded', () => {
+    if (activeGraphics.api === 'WebGPU') showMiniNotification('WebGPU active', pixelartIcons.zap)
   })
   appViewer.onGraphicsLost = reason => {
     void recoverGraphics(reason)

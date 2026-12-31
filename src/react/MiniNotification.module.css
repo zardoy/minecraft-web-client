@@ -1,0 +1,56 @@
+.root {
+  position: fixed;
+  top: 0;
+  left: env(safe-area-inset-left);
+  z-index: 1200;
+  display: flex;
+  align-items: stretch;
+  overflow: hidden;
+  font-size: 7px;
+  line-height: 1;
+  white-space: nowrap;
+  color: #fff;
+  background: rgba(12, 12, 18, 0.8);
+  border-bottom: 1px solid #ffd84a;
+  pointer-events: none;
+}
+
+/* touch screens have the fullscreen button in the corner */
+.besideCornerButton {
+  left: calc(env(safe-area-inset-left) + 28px);
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  padding: 2px;
+  font-size: 9px;
+  color: #17140a;
+  background: #ffd84a;
+}
+
+.text {
+  padding: 3px 6px 3px 5px;
+}
+
+/* one glint over the label once it is in place */
+.root::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(110deg, transparent 35%, rgba(255, 236, 150, 0.55) 50%, transparent 65%);
+  transform: translateX(-100%);
+  animation: glint 0.7s ease-out 0.35s 1;
+}
+
+@keyframes glint {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .root::after {
+    animation: none;
+  }
+}

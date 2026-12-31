@@ -689,6 +689,22 @@
   opacity: 0.85;
 }
 
+.activeApi {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  color: #fff;
+  letter-spacing: 0;
+  text-transform: none;
+  border: 1px solid var(--settings-border);
+}
+
+.activeApiFast {
+  color: #ffd84a;
+  border-color: currentColor;
+}
+
 .note {
   padding: 4px 3px;
   font-size: 8px;
