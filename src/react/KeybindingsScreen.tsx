@@ -125,16 +125,6 @@ export default ({
     if (shown.length === 0) return null
     return <div key={`group-container-${group}-${index}`} className={styles.group}>
       <div className={styles['group-category']}>{group}</div>
-      {group === 'general' && !embedded ? (
-        <div style={{
-          color: 'rgba(255, 255, 255, 0.7)',
-          fontSize: '6px',
-          textAlign: 'center'
-        }}
-        >
-          Note: Left, right and middle click keybindings are hardcoded and cannot be changed currently.
-        </div>
-      ) : null}
       {shown.map(([action, { keys, gamepad }]) => {
         return <div key={`action-container-${action}`} className={styles.actionBinds}>
           <div className={styles.actionName}>{parseActionName(action)}</div>
@@ -191,7 +181,6 @@ export default ({
     return <Context.Provider value={context}>
       {awaiting && <AwaitingInputOverlay embedded isGamepad={awaiting.type === 'gamepad'} onCancel={() => setAwaiting(null)} />}
       <div className={`${styles.container} ${styles.embedded}`} ref={containerRef}>
-        <div className={styles.embeddedNote}>Left, right and middle click cannot be rebound for now.</div>
         <div className={styles.embeddedHeader}>
           <span>Action</span><span /><span>Key</span><span>Alt Key</span><span /><span>Gamepad</span>
         </div>
@@ -205,7 +194,7 @@ export default ({
   }
 
   return <Context.Provider value={context}>
-    <Screen title="Keybindings" backdrop>
+    <Screen title="Keybindings" backdrop contentStyle={{ width: '96%', maxWidth: 440, marginInline: 'auto' }}>
       {awaiting && <AwaitingInputOverlay isGamepad={awaiting.type === 'gamepad'} onCancel={() => setAwaiting(null)} />}
       <div
         className={styles.container}
@@ -264,7 +253,7 @@ export const ButtonWithMatchesAlert = ({ group, action, index, inputType }: {
 }
 
 export const AwaitingInputOverlay = ({ isGamepad, embedded = false, onCancel }: { isGamepad: boolean, embedded?: boolean, onCancel: () => void }) => {
-  const message = `${isGamepad ? 'Press the button on the gamepad ' : 'Press the key, side mouse button '}or ESC to cancel.`
+  const message = `${isGamepad ? 'Press the button on the gamepad ' : 'Press the key, mouse button '}or ESC to cancel.`
   if (embedded) {
     return <div className={styles.awaiting} onClick={onCancel} onContextMenu={e => e.preventDefault()}>
       <div className={styles.awaitingPanel}>

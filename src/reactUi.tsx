@@ -22,9 +22,11 @@ import ChatProvider from './react/ChatProvider'
 import TitleProvider from './react/TitleProvider'
 import ScoreboardProvider from './react/ScoreboardProvider'
 import SignEditorProvider from './react/SignEditorProvider'
+import CommandBlockEditorProvider from './react/CommandBlockEditorProvider'
 import IndicatorEffectsProvider from './react/IndicatorEffectsProvider'
 import PlayerListOverlayProvider from './react/PlayerListOverlayProvider'
-import MinimapProvider, { DrawerAdapterImpl } from './react/MinimapProvider'
+import Minimap from './react/Minimap'
+import Fullmap from './react/Fullmap'
 import HudBarsProvider from './react/HudBarsProvider'
 import XPBarProvider from './react/XPBarProvider'
 import DebugOverlay from './react/DebugOverlay'
@@ -153,23 +155,17 @@ const InGameComponent = ({ children }) => {
   return children
 }
 
-// for Fullmap and Minimap in InGameUi
-let adapter: DrawerAdapterImpl
-
 const InGameUi = () => {
   const { gameLoaded, showUI: showUIRaw, disconnectedCleanup } = useSnapshot(miscUiState)
-  const { disabledUiParts, displayBossBars, showMinimap } = useSnapshot(options)
+  const { disabledUiParts, displayBossBars } = useSnapshot(options)
   const modalsSnapshot = useSnapshot(activeModalStack)
   const hasModals = modalsSnapshot.length > 0
   const showUI = showUIRaw || hasModals
-  const displayFullmap = modalsSnapshot.some(modal => modal.reactType === 'full-map') || true
   // bot can't be used here
 
   const gameWasLoaded = gameLoaded || disconnectedCleanup?.wasConnected
 
   if (!gameWasLoaded || !bot || disabledUiParts.includes('*')) return
-
-  if (!adapter) adapter = new DrawerAdapterImpl(bot.entity.position)
 
   return <>
     <RobustPortal to={document.querySelector('#ui-root')}>
@@ -182,7 +178,7 @@ const InGameUi = () => {
           {!disabledUiParts.includes('mobile-top-buttons') && <MobileTopButtons />}
           {!disabledUiParts.includes('players-list') && <PlayerListOverlayProvider />}
           {!disabledUiParts.includes('chat') && <ChatProvider />}
-          {showMinimap !== 'never' && <MinimapProvider adapter={adapter} displayMode='minimapOnly' />}
+          <Minimap />
           {!disabledUiParts.includes('title') && <TitleProvider />}
           {!disabledUiParts.includes('scoreboard') && <ScoreboardProvider />}
           <IndicatorEffectsProvider displayEffects={!disabledUiParts.includes('effects')} displayIndicators={!disabledUiParts.includes('indicators')} />
@@ -199,6 +195,7 @@ const InGameUi = () => {
 
       <PerComponentErrorBoundary>
         <PauseScreen />
+        <CommandBlockEditorProvider />
         <FullscreenTime />
         <MineflayerPluginHud />
         <MineflayerPluginConsole />
@@ -218,7 +215,7 @@ const InGameUi = () => {
       <Inventory />
     </PerComponentErrorBoundary>
     <RobustPortal to={document.body}>
-      {displayFullmap && <MinimapProvider adapter={adapter} displayMode='fullmapOnly' />}
+      <Fullmap />
       {/* because of z-index */}
       {showUI && <TouchControls />}
       <GlobalSearchInput />

@@ -71,7 +71,7 @@ import defaultServerOptions from './defaultLocalServerOptions'
 import { onAppLoad, resourcepackReload, resourcePackState } from './resourcePack'
 import { ConnectPeerOptions, connectToPeer } from './localServerMultiplayer'
 import CustomChannelClient from './customClient'
-import { registerServiceWorker } from './serviceWorker'
+import { setupServiceWorker } from './serviceWorker'
 import { appStatusState, quickDevReconnect } from './react/AppStatusProvider'
 
 import { fsState } from './loadSave'
@@ -82,6 +82,7 @@ import { showNotification } from './react/NotificationProvider'
 import { saveToBrowserMemory } from './react/PauseScreen'
 import './devReload'
 import './water'
+import './map/waypoints'
 import { ConnectOptions, getVersionAutoSelect, downloadOtherGameData, downloadAllMinecraftData, loadMinecraftData } from './connect'
 import { ref, subscribe } from 'valtio'
 import { signInMessageState } from './react/SignInMessageProvider'
@@ -129,8 +130,8 @@ if (isPlayground) {
   void import('minecraft-renderer/src/playground/playground')
 }
 
-void registerServiceWorker().then(() => {
-  mainMenuState.serviceWorkerLoaded = true
+void setupServiceWorker().then(saved => {
+  mainMenuState.savedForOffline = saved
 })
 initCollisionShapes()
 initializePacketsReplay()
