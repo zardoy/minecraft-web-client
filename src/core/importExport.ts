@@ -1,12 +1,15 @@
 import { appStorage } from '../react/appStorageProvider'
 import { getChangedSettings, options } from '../optionsStorage'
 import { customKeymaps } from '../controls'
+import { addMouseButtons } from '../keybindingsMigration'
 import { showInputsModal } from '../react/SelectOption'
 
 interface ExportedFile {
   _about: string
   options?: Record<string, any>
   keybindings?: Record<string, any>
+  /** not in files exported before the mouse buttons became a part of the keybindings */
+  keybindingsHaveMouse?: boolean
   servers?: any[]
   username?: string
   proxy?: string
@@ -37,7 +40,7 @@ export const importData = async () => {
     }
 
     // Build available data types for selection
-    const availableData: Record<keyof Omit<ExportedFile, '_about'>, { present: boolean, description: string }> = {
+    const availableData: Record<keyof Omit<ExportedFile, '_about' | 'keybindingsHaveMouse'>, { present: boolean, description: string }> = {
       options: { present: !!data.options, description: 'Game settings and preferences' },
       keybindings: { present: !!data.keybindings, description: 'Custom key mappings' },
       servers: { present: !!data.servers, description: 'Saved server list' },
@@ -89,11 +92,12 @@ export const importData = async () => {
     }
 
     if (importChoices.keybindings && data.keybindings) {
+      const keybindings = data.keybindingsHaveMouse ? data.keybindings : addMouseButtons(data.keybindings)
       if (shouldMerge) {
-        Object.assign(customKeymaps, data.keybindings)
+        Object.assign(customKeymaps, keybindings)
       } else {
         for (const key of Object.keys(customKeymaps)) delete customKeymaps[key]
-        Object.assign(customKeymaps, data.keybindings)
+        Object.assign(customKeymaps, keybindings)
       }
       importedTypes.push('keybindings')
     }
@@ -194,6 +198,7 @@ export const exportData = async () => {
     } : {},
     ...data.exportKeybindings ? {
       keybindings: customKeymaps,
+      keybindingsHaveMouse: true,
     } : {},
     ...data.exportServers ? {
       servers: appStorage.serversList,

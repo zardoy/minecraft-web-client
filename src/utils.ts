@@ -1,8 +1,12 @@
+import { getServerViewDistance } from './farChunks'
 import { gameAdditionalState, isGameActive, miscUiState } from './globalState'
 import { options } from './optionsStorage'
 import { displayHintsState } from './react/GlobalOverlayHints'
 import { notificationProxy, showNotification } from './react/NotificationProvider'
 import { packetsReplayState } from './react/state/packetsReplayState'
+
+/** the page can enter fullscreen (Android and desktop yes, many iOS browsers and blocked iframes no) */
+export const canFullscreen = () => document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function'
 
 export const goFullscreen = async (doToggle = false) => {
   if (!document.fullscreenElement) {
@@ -36,6 +40,9 @@ export const pointerLock = {
     if (!isGameActive(true) || !document.documentElement.requestPointerLock || miscUiState.currentTouch) {
       return
     }
+    // automated browsers (chrome devtools / puppeteer / playwright set navigator.webdriver) run on somebody's desktop: opening a world,
+    // closing a menu or a scripted click must not take their mouse away or go fullscreen
+    if (navigator.webdriver) return
     if (options.autoFullScreen) {
       void goFullscreen()
     }
@@ -146,7 +153,7 @@ export const setRenderDistance = () => {
     renderDistance = 1 // mineflayer limitation workaround
   }
   bot.setSettings({
-    viewDistance: renderDistance
+    viewDistance: Math.max(renderDistance, getServerViewDistance())
   })
   if (zeroRenderDistance) {
     localServer!.players[0].view = 0

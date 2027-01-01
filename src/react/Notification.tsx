@@ -55,7 +55,7 @@ const NotificationBase = ({
           right: 0,
           width: type === 'progress' ? '180px' : undefined,
           scale: type === 'progress' ? undefined : 0.9,
-          transformOrigin: type === 'progress' ? undefined : 'right',
+          transformOrigin: type === 'progress' ? undefined : 'top right',
           whiteSpace: 'nowrap',
           fontSize: '9px',
           display: 'flex',

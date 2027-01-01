@@ -9,6 +9,9 @@ import './entities'
 import './mineflayer/scoreboardCompat'
 import customChannels from './customChannels'
 import './globalDomListeners'
+import { chatInputValueGlobal } from './react/Chat'
+import { showCrashRecovery } from './react/CrashRecoveryProvider'
+import { type CrashedSession, hasCrashedSession, markWorldOpen, setChatDraft, takeCrashedSession } from './tabCrashGuard'
 import './displayRotation'
 import './mineflayer/maps'
 import './mineflayer/cameraShake'
@@ -68,7 +71,7 @@ import defaultServerOptions from './defaultLocalServerOptions'
 import { onAppLoad, resourcepackReload, resourcePackState } from './resourcePack'
 import { ConnectPeerOptions, connectToPeer } from './localServerMultiplayer'
 import CustomChannelClient from './customClient'
-import { registerServiceWorker } from './serviceWorker'
+import { setupServiceWorker } from './serviceWorker'
 import { appStatusState, quickDevReconnect } from './react/AppStatusProvider'
 
 import { fsState } from './loadSave'
@@ -79,6 +82,7 @@ import { showNotification } from './react/NotificationProvider'
 import { saveToBrowserMemory } from './react/PauseScreen'
 import './devReload'
 import './water'
+import './map/waypoints'
 import { ConnectOptions, getVersionAutoSelect, downloadOtherGameData, downloadAllMinecraftData, loadMinecraftData } from './connect'
 import { ref, subscribe } from 'valtio'
 import { signInMessageState } from './react/SignInMessageProvider'
@@ -96,7 +100,7 @@ import { states } from 'minecraft-protocol'
 import { initMotionTracking } from './react/uiMotion'
 import { UserError } from './mineflayer/userError'
 import { startLocalReplayServer } from './packetsReplay/replayPackets'
-import { preloadMesherWorkerScript } from './core/mesherWorkerPreload'
+import { preloadMesherWorkerScripts } from './core/mesherWorkerPreload'
 import { createFullScreenProgressReporter, createWrappedProgressReporter, ProgressReporter } from './core/progressReporter'
 import { registerOpenBenchmarkListener } from './benchmark'
 import { tryHandleBuiltinCommand } from './builtinCommands'
@@ -107,6 +111,7 @@ import { selectBestProxy } from './core/proxyAutoSelect'
 import { resolveAuthProxy } from './core/authProxy'
 import { getConnectProxy, getCurrentUsername, getProxiesData } from './react/ServersList'
 import { versionToNumber } from 'mc-assets/dist/utils'
+import { setRenderDistance } from './utils'
 import { isPlayground } from './playgroundIntegration'
 import { isWorldgenPerf, startWorldgenPerf } from './worldgen/perf'
 import { appLoadBackend } from './appViewerLoad'
@@ -126,8 +131,8 @@ if (isPlayground) {
   void import('minecraft-renderer/src/playground/playground')
 }
 
-void registerServiceWorker().then(() => {
-  mainMenuState.serviceWorkerLoaded = true
+void setupServiceWorker().then(saved => {
+  mainMenuState.savedForOffline = saved
 })
 initCollisionShapes()
 initializePacketsReplay()
@@ -220,8 +225,6 @@ export async function connect (connectOptions: ConnectOptions) {
     const parsedServer = parseServerAddress(connectOptions.server)
     updateServerConnectionHistory(parsedServer.host, connectOptions.botVersion)
   }
-
-  const { renderDistance } = options
 
   const parsedServer = parseServerAddress(connectOptions.server)
   const server = { host: parsedServer.host, port: parsedServer.port }
@@ -393,7 +396,7 @@ export async function connect (connectOptions: ConnectOptions) {
   let localReplaySession: ReturnType<typeof startLocalReplayServer> | undefined
   let lastKnownKickReason = undefined as string | undefined
   try {
-    await progress.executeWithMessage('Loading mesher', 'preload-mesher', preloadMesherWorkerScript)
+    await progress.executeWithMessage('Loading mesher', 'preload-mesher', preloadMesherWorkerScripts)
 
     const serverOptions = defaultsDeep({}, connectOptions.serverOverrides ?? {}, options.localServerOptions, defaultServerOptions)
     Object.assign(serverOptions, connectOptions.serverOverridesFlat ?? {})
@@ -681,7 +684,7 @@ export async function connect (connectOptions: ConnectOptions) {
         }
       } : undefined,
       username,
-      viewDistance: renderDistance,
+      viewDistance: options.renderDistance,
       checkTimeoutInterval: 240 * 1000,
       // noPongTimeout: 240 * 1000,
       closeTimeout: 240 * 1000,
@@ -921,10 +924,14 @@ export async function connect (connectOptions: ConnectOptions) {
 
 
       console.log('bot spawned - starting viewer')
+      markWorldOpen()
+      const { renderDistance } = options
       await appViewer.startWorld(bot.world, renderDistance)
       if (appViewer.backend) {
         void appViewer.worldView!.init(bot.entity.position, bot)
       }
+      // a link that joins at once: the default comes with the renderer, maybe after the server was told how far to send
+      if (bot.settings.viewDistance !== renderDistance) setRenderDistance()
 
       initMotionTracking()
 
@@ -1087,26 +1094,26 @@ document.body.addEventListener('touchstart', (e) => {
 }, { passive: false })
 // #endregion
 
-// immediate game enter actions: reconnect or URL QS
-const maybeEnterGame = () => {
-  const waitForConfigFsLoad = (fn: () => void) => {
-    let unsubscribe: () => void | undefined
-    const checkDone = () => {
-      if (miscUiState.fsReady && miscUiState.appConfig) {
-        fn()
-        unsubscribe?.()
-        return true
-      }
-      return false
+const waitForConfigFsLoad = (fn: () => void) => {
+  let unsubscribe: () => void | undefined
+  const checkDone = () => {
+    if (miscUiState.fsReady && miscUiState.appConfig) {
+      fn()
+      unsubscribe?.()
+      return true
     }
-
-    if (!checkDone()) {
-      const text = miscUiState.appConfig ? 'Loading' : 'Loading config'
-      setLoadingScreenStatus(text)
-      unsubscribe = subscribe(miscUiState, checkDone)
-    }
+    return false
   }
 
+  if (!checkDone()) {
+    const text = miscUiState.appConfig ? 'Loading' : 'Loading config'
+    setLoadingScreenStatus(text)
+    unsubscribe = subscribe(miscUiState, checkDone)
+  }
+}
+
+// immediate game enter actions: reconnect or URL QS
+const maybeEnterGame = () => {
   const reconnectOptions = sessionStorage.getItem('reconnectOptions') ? JSON.parse(sessionStorage.getItem('reconnectOptions')!) : undefined
 
   if (reconnectOptions) {
@@ -1229,13 +1236,46 @@ const maybeEnterGame = () => {
 
 }
 
-// Skip game connection logic in playground mode
-if (!isPlayground && !isWorldgenPerf) {
+const enterGame = () => {
   try {
     maybeEnterGame()
   } catch (err) {
     console.error(err)
     alert(`Something went wrong: ${err}`)
+  }
+}
+
+/** The way back into the world that was open when the browser killed the page, undefined when it is gone (never saved, or needs its file again) */
+const getCrashReconnect = ({ connect: connectOptions, savePath, chatDraft }: CrashedSession): (() => void) | undefined => {
+  const { sp, singleplayer, loadSave } = appQueryParams
+  const enter = savePath
+    ? () => waitForConfigFsLoad(() => { void loadInMemorySave(savePath) })
+    : connectOptions
+      ? () => waitForConfigFsLoad(() => { void connect(connectOptions) })
+      // the page link opens it
+      : sp || singleplayer || loadSave || isInterestedInDownload()
+        ? enterGame
+        : undefined
+  return enter && (() => {
+    if (chatDraft) {
+      // the chat takes it when it is opened; until then another crash must not lose it
+      chatInputValueGlobal.value = chatDraft
+      setChatDraft(chatDraft)
+    }
+    enter()
+  })
+}
+
+// Skip game connection logic in playground mode
+if (!isPlayground && !isWorldgenPerf) {
+  if (hasCrashedSession()) {
+    // asked first, also when the page link joins by itself: a world that is too much for the device would crash again and again
+    void takeCrashedSession().then(session => {
+      if (session) showCrashRecovery(session, getCrashReconnect(session))
+      else enterGame()
+    })
+  } else {
+    enterGame()
   }
 }
 

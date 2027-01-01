@@ -7,9 +7,11 @@ import { gameAdditionalState, hideCurrentModal, miscUiState } from '../globalSta
 import { options } from '../optionsStorage'
 import { viewerVersionState } from '../viewerConnector'
 import { lastConnectOptions } from '../appStatus'
+import { setChatDraft } from '../tabCrashGuard'
 import { createLoginPromptDebouncer, detectLoginPrompt, isLoginMonitorActive, monitorLoginAttempt, runAuthFlow } from '../core/authModal'
 import { displayClientChat } from '../botUtils'
 import Chat, { Message } from './Chat'
+import { fetchServerCompletions } from './commandCompletions'
 import { useIsModalActive } from './utilsApp'
 import { findServerPassword, getServerIndex, saveServerPassword } from './serversStorage'
 import { showAutoFillLoginModal } from './AutoFillLoginModal'
@@ -172,6 +174,7 @@ const ChatProviderBase = () => {
       onSpellCheckEnabledChange={(enabled) => {
         options.chatSpellCheckEnabled = enabled
       }}
+      onDraftChange={setChatDraft}
       getPingComplete={async (value) => {
         const players = Object.keys(bot.players)
         return players.filter(name => (!value || name.toLowerCase().includes(value.toLowerCase())) && name !== bot.username).map(name => `@${name}`)
@@ -218,14 +221,7 @@ const ChatProviderBase = () => {
       }}
       fetchCompletionItems={async (triggerKind, completeValue) => {
         if ((triggerKind === 'explicit' || options.autoRequestCompletions)) {
-          let items = [] as string[]
-          try {
-            items = await bot.tabComplete(completeValue, true, true)
-          } catch (err) { }
-          if (typeof items[0] === 'object') {
-          // @ts-expect-error
-            if (items[0].match) items = items.map(i => i.match)
-          }
+          let items = await fetchServerCompletions(completeValue)
           if (completeValue === '/') {
             if (!items[0]?.startsWith('/')) {
             // normalize

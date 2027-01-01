@@ -1,122 +1,116 @@
-import { useRef, useEffect, useState } from 'react'
-import { miscUiState } from '../globalState'
-import { DrawerAdapter } from './MinimapDrawer'
-import { nextMinimapRotation } from './minimapRotation'
-import Fullmap from './Fullmap'
+import { useEffect, useRef } from 'react'
+import { subscribe, useSnapshot } from 'valtio'
+import { contro } from '../controls'
+import { gameAdditionalState, miscUiState } from '../globalState'
+import { options } from '../optionsStorage'
+import { useAppScale } from '../scaleInterface'
+import { getGameMap } from '../map/gameMap'
+import { clear, drawPlayer, drawText, drawTiles, drawWaypoint } from '../map/draw'
+import { isInWorld, placeOf } from '../map/waypoints'
+import { useIsModalActive } from './utilsApp'
 
+const SIZE = 80
+/** blocks from the middle to the edge */
+const RADIUS = 48
 
-export type DisplayMode = 'fullmapOnly' | 'minimapOnly'
-
-export default (
-  { adapter, showMinimap, showFullmap, singleplayer, fullMap, toggleFullMap, displayMode }:
-  {
-    adapter: DrawerAdapter,
-    showMinimap: string,
-    showFullmap: string,
-    singleplayer: boolean,
-    fullMap?: boolean,
-    toggleFullMap?: () => void
-    displayMode?: DisplayMode
-  }
-) => {
-  const full = useRef(false)
-  const canvasTick = useRef(0)
+const Minimap = () => {
   const canvasRef = useRef<HTMLCanvasElement>(null)
-  const [position, setPosition] = useState({ x: 0, y: 0, z: 0 })
-  const lastUpdate = useRef(0)
-  const shownRotation = useRef<number | undefined>(undefined)
-  const THROTTLE_MS = 50 // 20fps
-
-  const updateMap = () => {
-    const now = Date.now()
-    if (now - lastUpdate.current < THROTTLE_MS) return
-    lastUpdate.current = now
-
-    setPosition({ x: adapter.playerPosition.x, y: adapter.playerPosition.y, z: adapter.playerPosition.z })
-    if (adapter.mapDrawer) {
-      if (!full.current) {
-        rotateMap()
-        adapter.mapDrawer.draw(adapter.playerPosition)
-        adapter.mapDrawer.drawPlayerPos()
-        adapter.mapDrawer.drawWarps()
-      }
-      if (canvasTick.current % 300 === 0 && !fullMap) {
-        if ('requestIdleCallback' in window) {
-          requestIdleCallback(() => {
-            adapter.mapDrawer?.clearChunksStore()
-          })
-        } else {
-          adapter.mapDrawer.clearChunksStore()
-        }
-        canvasTick.current = 0
-      }
-    }
-    canvasTick.current += 1
-  }
-
-  const updateWarps = () => { }
-
-  const rotateMap = () => {
-    if (!adapter.mapDrawer) return
-    shownRotation.current = nextMinimapRotation(shownRotation.current, adapter.yaw)
-    adapter.mapDrawer.canvas.style.transform = `rotate(${shownRotation.current}rad)`
-    adapter.mapDrawer.yaw = adapter.yaw
-  }
+  const positionRef = useRef<HTMLDivElement>(null)
+  const scale = useAppScale()
 
   useEffect(() => {
-    if (canvasRef.current && adapter.mapDrawer && !miscUiState.displayFullmap) {
-      adapter.mapDrawer.canvas = canvasRef.current
-      adapter.mapDrawer.full = false
+    const canvas = canvasRef.current!
+    const pixels = Math.round(SIZE * scale * Math.min(devicePixelRatio, 2))
+    canvas.width = pixels
+    canvas.height = pixels
+    const context = canvas.getContext('2d')!
+    const middle = pixels / 2
+    const unit = pixels / SIZE
+    const blockSize = middle / RADIUS
+    let drawn = ''
+    let waypointsVersion = 0
+    let shownPosition = ''
+
+    const draw = () => {
+      const { yaw, position } = bot.entity
+      clear(context, pixels, pixels)
+      context.translate(middle, middle)
+      context.rotate(yaw)
+      drawTiles(context, pixels, pixels, getGameMap().tiles, { x: position.x, z: position.z, scale: blockSize }, true)
+      context.setTransform(1, 0, 0, 1, 0, 0)
+
+      const sin = Math.sin(yaw)
+      const cos = Math.cos(yaw)
+      // the ones that are farther away stay at the edge
+      const place = (dx: number, dz: number, edge: number): [number, number] => {
+        const distance = Math.hypot(dx, dz) * blockSize
+        const size = blockSize * (distance > edge ? edge / distance : 1)
+        return [middle + (dx * cos - dz * sin) * size, middle + (dx * sin + dz * cos) * size]
+      }
+      for (const waypoint of gameAdditionalState.warps) {
+        if (waypoint.disabled || !isInWorld(waypoint)) continue
+        const { x, z } = placeOf(waypoint)
+        drawWaypoint(context, waypoint, ...place(x - position.x, z - position.z, middle - 4 * unit), 2 * unit)
+      }
+      for (const [name, dx, dz] of [['N', 0, -1], ['E', 1, 0], ['S', 0, 1], ['W', -1, 0]] as const) {
+        drawText(context, name, ...place(dx * 1000, dz * 1000, middle - 5 * unit), 7 * unit)
+      }
+      drawPlayer(context, middle, middle, 0, 3.5 * unit)
     }
-  }, [canvasRef.current, miscUiState.displayFullmap])
 
-  useEffect(() => {
-    adapter.on('updateMap', updateMap)
-    adapter.on('updateWaprs', updateWarps)
-
+    let frame = requestAnimationFrame(function loop () {
+      frame = requestAnimationFrame(loop)
+      if (!bot?.entity) return
+      const { yaw, position: { x, y, z } } = bot.entity
+      // a move that is smaller than a pixel changes nothing
+      const now = `${Math.round(x * blockSize)} ${Math.round(z * blockSize)} ${Math.round(yaw * middle)} ${getGameMap().version} ${waypointsVersion}`
+      if (now !== drawn) {
+        drawn = now
+        draw()
+      }
+      const text = `${Math.floor(x)} ${Math.floor(y)} ${Math.floor(z)}`
+      if (text !== shownPosition) {
+        shownPosition = text
+        positionRef.current!.textContent = text
+      }
+    })
+    const stopWaypoints = subscribe(gameAdditionalState, () => { waypointsVersion++ })
+    const hide = getGameMap().show(() => { })
     return () => {
-      adapter.off('updateMap', updateMap)
-      adapter.off('updateWaprs', updateWarps)
+      cancelAnimationFrame(frame)
+      stopWaypoints()
+      hide()
     }
-  }, [adapter])
+  }, [scale])
 
-  return fullMap && displayMode !== 'minimapOnly' && (showFullmap === 'singleplayer' && singleplayer || showFullmap === 'always')
-    ? <Fullmap
-      toggleFullMap={toggleFullMap}
-      adapter={adapter}
+  return <div
+    className='minimap'
+    style={{
+      position: 'absolute',
+      right: 0,
+      top: 0,
+      padding: '5px 5px 0 0',
+      textAlign: 'center',
+      zIndex: 7,
+    }}
+    onClick={() => { void contro.emit('trigger', { command: 'ui.toggleMap' } as any) }}
+  >
+    <canvas ref={canvasRef} style={{ display: 'block', width: SIZE, height: SIZE, borderRadius: '50%' }} />
+    <div
+      ref={positionRef}
+      style={{
+        fontSize: '0.5em',
+        textShadow: '0.1em 0 black, 0 0.1em black, -0.1em 0 black, 0 -0.1em black, -0.1em -0.1em black, -0.1em 0.1em black, 0.1em -0.1em black, 0.1em 0.1em black'
+      }}
     />
-    : displayMode !== 'fullmapOnly' && (showMinimap === 'singleplayer' && singleplayer || showMinimap === 'always')
-      ? <div
-        className='minimap'
-        style={{
-          position: 'absolute',
-          right: '0px',
-          top: '0px',
-          padding: '5px 5px 0px 0px',
-          textAlign: 'center',
-          zIndex: 7,
-        }}
-        onClick={() => {
-          toggleFullMap?.()
-        }}
-      >
-        <canvas
-          style={{
-            transition: '0.5s',
-            transitionTimingFunction: 'ease-out',
-            borderRadius: '1000px'
-          }}
-          width={80}
-          height={80}
-          ref={canvasRef}
-        />
-        <div
-          style={{
-            fontSize: '0.5em',
-            textShadow: '0.1em 0 black, 0 0.1em black, -0.1em 0 black, 0 -0.1em black, -0.1em -0.1em black, -0.1em 0.1em black, 0.1em -0.1em black, 0.1em 0.1em black'
-          }}
-        >
-          {Math.round(position.x)} {Math.round(position.y)} {Math.round(position.z)}
-        </div>
-      </div> : null
+  </div>
+}
+
+export default () => {
+  const { showMinimap } = useSnapshot(options)
+  const { singleplayer, gameLoaded } = useSnapshot(miscUiState)
+  // the full map covers it
+  const fullMapOpened = useIsModalActive('full-map')
+  if (!gameLoaded || fullMapOpened || showMinimap === 'never' || (showMinimap === 'singleplayer' && !singleplayer)) return null
+  return <Minimap />
 }

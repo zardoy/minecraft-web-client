@@ -22,7 +22,9 @@ const Inner = () => {
     const up = () => {
       // setUpdate(u => u + 1)
     }
-    bot.on('chunkColumnLoad', up)
+    // the global `bot` is already undefined when this unmounts after an abrupt disconnect
+    const currentBot = bot
+    currentBot.on('chunkColumnLoad', up)
     interval(
       500,
       () => {
@@ -32,7 +34,7 @@ const Inner = () => {
       }
     )
     return () => {
-      bot.removeListener('chunkColumnLoad', up)
+      currentBot.removeListener('chunkColumnLoad', up)
     }
   }, [])
 

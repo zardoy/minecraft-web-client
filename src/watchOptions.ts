@@ -1,6 +1,7 @@
 // not all options are watched here
 
 import { subscribeKey } from 'valtio/utils'
+import { detectGpuRenderer, isWeakMobileGpu } from 'minecraft-renderer/src/graphicsBackend/gpuTier'
 import { isMobile } from 'minecraft-renderer/src/lib/simpleUtils'
 import {
   applyRendererEnableLighting,
@@ -12,7 +13,7 @@ import { options, watchValue } from './optionsStorage'
 import { reloadChunks } from './utils'
 import { miscUiState } from './globalState'
 import { isCypress } from './standaloneUtils'
-import { isSafari } from './react/utils'
+import { watchWindowFocus } from './core/windowFocus'
 
 subscribeKey(options, 'renderDistance', reloadChunks)
 
@@ -33,12 +34,8 @@ window.matchMedia('(pointer: coarse)').addEventListener('change', (e) => {
 /** happens once */
 export const watchOptionsAfterViewerInit = () => {
   subscribeRendererOptions(appViewer, options, {
-    isSafari,
     isCypress: isCypress(),
-    onRegisterFocusHandlers ({ onFocus, onBlur }) {
-      window.addEventListener('focus', onFocus)
-      window.addEventListener('blur', onBlur)
-    },
+    onRegisterFocusHandlers: ({ onFocus, onBlur }) => watchWindowFocus(onFocus, onBlur),
   })
 
   // VR prompt X sets inWorldRenderingConfig.vrSupport only; mirror to stored settings so it stays off.
@@ -68,11 +65,24 @@ export const watchOptionsAfterViewerInit = () => {
       bot.supportFeature('blockStateId')
     )
 
+    // play.mcraft.fun can announce rain and never tell its strength. Vanilla shows none then, here it belongs to the look of the spawn. Low-end
+    // phones go without: the drops take 1 ms of every frame there
+    const showsRainOfUnknownStrength = !isWeakMobileGpu(detectGpuRenderer())
+    let isStrengthKnown = false
     const updateRaining = () => {
       if (bot.isRaining !== undefined) {
-        appViewer.inWorldRenderingConfig.isRaining = bot.isRaining
+        //@ts-expect-error - rainState is not in the type definition yet
+        const hasStrength = bot.rainState > 0 || (!isStrengthKnown && showsRainOfUnknownStrength)
+        appViewer.inWorldRenderingConfig.isRaining = bot.isRaining && hasStrength
       }
     }
+    bot._client.on('game_state_change', packet => {
+      // a name or its number, depending on the version
+      const reason = String(packet.reason)
+      if (reason === 'start_raining' || reason === '1') isStrengthKnown = false
+      else if (reason === 'rain_level_change' || reason === '7') isStrengthKnown = true
+      updateRaining()
+    })
 
     updateRaining()
 

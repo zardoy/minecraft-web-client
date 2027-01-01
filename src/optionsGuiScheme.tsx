@@ -3,6 +3,7 @@ import { useSnapshot } from 'valtio'
 import { versionToNumber } from 'mc-assets/dist/utils'
 import { openURL } from 'minecraft-renderer/src/lib/simpleUtils'
 import { detectGpuRenderer, isWeakMobileGpu } from 'minecraft-renderer/src/graphicsBackend/gpuTier'
+import { getAutoBackendChoice } from 'minecraft-renderer/src'
 import Logo from 'minecraft-renderer/logo.webp'
 import {
   RENDERER_EFFECT_OPTION_KEYS,
@@ -11,9 +12,13 @@ import {
   type RendererVisualProfileId
 } from 'minecraft-renderer/src/graphicsBackend/rendererDefaultOptions'
 import { gameAdditionalState, miscUiState, showModal } from './globalState'
+import { stableRenderDistance } from './crashRecovery'
+import { isOffscreenRenderer } from './offscreenRenderer'
+import { showOffscreenRendererWarning } from './react/OffscreenRendererWarning'
+import { currentDeviceInfo } from './worldgen/lowMemoryDevice'
 import { AppOptions, options } from './optionsStorage'
 import { showResetSettingsModal } from './react/AllSettingsEditor'
-import { getScreenRefreshRate } from './utils'
+import { canFullscreen, getScreenRefreshRate } from './utils'
 import { setLoadingScreenStatus } from './appStatus'
 import { openFilePicker, resetLocalStorage } from './browserfs'
 import { completeResourcepackPackInstall, getResourcePackNames, resourcepackReload, resourcePackState, uninstallResourcePack } from './resourcePack'
@@ -25,11 +30,12 @@ import { getVersionAutoSelect } from './connect'
 import { createNotificationProgressReporter } from './core/progressReporter'
 import { appStorage } from './react/appStorageProvider'
 import { exportData, importData } from './core/importExport'
-import { appGraphicBackends, getCurrentGraphicsBackend } from './appViewerLoad'
+import { activeGraphics, appGraphicBackends, getCurrentGraphicsBackend } from './appViewerLoad'
 import { openVisualEffectsPanel } from './visualEffectsPanel'
 import { ActionRow, ChoicePicker, OptionRow, Segmented, SettingRow, SettingsViewContext, Switch } from './react/settings/SettingsControls'
 import Slider from './react/Slider'
 import FlatButton from './react/ui/FlatButton'
+import PixelartIcon, { pixelartIcons } from './react/PixelartIcon'
 import schemeStyles from './react/settings/settings.module.css'
 
 // Settings screen layout: tabs, each a list of sections and rows.
@@ -54,6 +60,8 @@ export interface OptionItem {
   disabledDuringGame?: boolean
   disableIf?: [option: keyof AppOptions, value: unknown]
   enableWarning?: string
+  /** a slider value above `value` is marked as unstable, and asks before it is set for the first time (applies on release) */
+  unstableAbove?: { value: number, note: string }
   requiresRestart?: boolean
   requiresRestartWhenInGame?: boolean
   requiresChunksReload?: boolean
@@ -110,7 +118,12 @@ export const groupToTab: Record<OptionsGroupType, SettingsTabId> = {
 const RenderDistanceRow = () => {
   const { singleplayer, gameLoaded } = useSnapshot(miscUiState)
   const sp = singleplayer || !gameLoaded
-  return <OptionRow item={{ option: 'renderDistance', text: 'Render Distance', tooltip: 'How far the world is loaded around you, in chunks. Servers can limit it; more costs memory and loading time.', unit: '', min: 1, max: sp ? 16 : 12 }} />
+  const stable = stableRenderDistance(currentDeviceInfo(), appViewer.backend?.id)
+  const unstableAbove = stable === undefined ? undefined : {
+    value: stable,
+    note: `Above ${stable} is unstable on this device: the browser may close the game when it runs out of memory.`
+  }
+  return <OptionRow item={{ option: 'renderDistance', unstableAbove, text: 'Render Distance', tooltip: 'How far the world is loaded around you, in chunks. Servers can limit it; more costs memory and loading time.', unit: '', min: 1, max: sp ? 16 : 12 }} />
 }
 
 const ResourcePackRow = () => {
@@ -209,12 +222,17 @@ const VisualPresetRow = () => {
   </SettingRow>
 }
 
-/** which engine draws the world: a small logo at the top of Graphics */
+/** which engine draws the world, and with WebGPU or WebGL: at the top of Graphics */
 const PoweredByRow = () => {
   const { name } = useMemo(() => getCurrentGraphicsBackend(), [useSnapshot(options).activeRenderer])
+  const { api } = useSnapshot(activeGraphics)
   return <div className={schemeStyles.poweredBy}>
     <span>{translate('Graphics powered by')}</span>
     <img src={Logo} alt={name} title={name} />
+    {api && <span className={`${schemeStyles.activeApi} ${api === 'WebGPU' ? schemeStyles.activeApiFast : ''}`} title={`${translate('Active now')}: ${api}`}>
+      {api === 'WebGPU' && <PixelartIcon iconName={pixelartIcons.zap} />}
+      {api}
+    </span>}
   </div>
 }
 
@@ -270,17 +288,32 @@ const FrameLimitRow = () => {
   </SettingRow>
 }
 
+/** what Auto picked on this device, and why it is not WebGPU */
+const describeAuto = (api: string | undefined, webglReason: string | undefined) => {
+  const rule = 'Auto uses WebGPU, the faster one, where the browser and the graphics card support it, and WebGL everywhere else.'
+  if (!api) return rule
+  const reason = api === 'WebGL' ? webglReason ?? getAutoBackendChoice()?.reason : undefined
+  return `Active now: ${api}${reason ? ` (${reason})` : ''}. ${rule}`
+}
+
 const BackendRow = () => {
   const { activeRenderer } = useSnapshot(options)
-  const { name, id } = useMemo(() => getCurrentGraphicsBackend(), [activeRenderer])
-  const choices = appGraphicBackends.map(backend => [backend.id, backend.displayName ?? backend.id] as [string, string])
-  return <SettingRow label='Graphics Backend' description={appGraphicBackends.find(b => b.id === id)?.description || `Draws the world: ${name}`}>
+  const { api } = useSnapshot(activeGraphics)
+  const { name, id, webglReason } = useMemo(() => getCurrentGraphicsBackend(), [activeRenderer, api])
+  const autoLabel = id === 'auto' && api ? `Auto (now ${api})` : 'Auto (WebGPU or WebGL)'
+  const choices = appGraphicBackends.map(backend => [backend.id, backend.id === 'auto' ? autoLabel : backend.displayName ?? backend.id] as [string, string])
+  const description = appGraphicBackends.find(b => b.id === id)?.description || `Draws the world: ${name}`
+  return <SettingRow label='Graphics Backend' description={id === 'auto' ? describeAuto(api, webglReason) : description}>
     <ChoicePicker
       title='Change Renderer (Builtin Graphics Backends)'
       choices={choices}
       value={id ?? ''}
       arrows={false}
-      onChange={value => { options.activeRenderer = value }}
+      onChange={value => {
+        const apply = () => { options.activeRenderer = value }
+        if (isOffscreenRenderer(value) && !isOffscreenRenderer(id)) showOffscreenRendererWarning(value, apply)
+        else apply()
+      }}
     />
   </SettingRow>
 }
@@ -400,8 +433,6 @@ const isTouchDevice = () => matchMedia('(pointer: coarse)').matches
 const isDesktopPointer = () => !isTouchDevice()
 /** Maximum turns on shadows and full-screen passes a weak GPU cannot afford, so Quick does not offer the switch. */
 const showQuickVisualPreset = () => !isWeakMobileGpu(detectGpuRenderer())
-/** the page can enter fullscreen (Android and desktop yes, many iOS browsers and blocked iframes no) */
-const canFullscreen = () => document.fullscreenEnabled && typeof document.documentElement.requestFullscreen === 'function'
 
 export const settingsTabs: SettingsTab[] = [
   {
@@ -445,10 +476,10 @@ export const settingsTabs: SettingsTab[] = [
     items: [
       custom('Graphics powered by', () => <PoweredByRow />, 'three.js renderer engine'),
       { section: 'Quality', anchor: 'render' },
+      custom('Graphics Backend', () => <BackendRow />, 'renderer webgpu webgl three.js blocking offscreen worker'),
       { option: 'renderDebug', text: 'Debug Overlay', tooltip: 'Frame rate and renderer numbers in the corner.' },
       custom('Frame Limit', () => <FrameLimitRow />, 'fps vsync'),
       { option: 'backgroundRendering', text: 'Background FPS Limit', tooltip: 'Frame rate while the tab is not focused. "No" keeps the full rate.' },
-      { option: 'rendererMesher' },
       { section: 'Effects' },
       visualPresetRow,
       custom('Detected Device', () => <DetectedDeviceRow />, 'gpu tier low-end weak phone performance'),
@@ -457,9 +488,9 @@ export const settingsTabs: SettingsTab[] = [
       { section: 'World' },
       { option: 'animatedTextures' },
       { option: 'chunkFadeMs' },
+      { option: 'farLand' },
       { option: 'cloudsRendering' },
       { option: 'starfieldRendering' },
-      { option: 'renderEntities' },
       { option: 'renderEars', text: 'Deadmau5 Ears', tooltip: 'Render ears for all players whose skin has them. Turn it off if some skins show ears that should not be there (skins made for other games draw that part of the texture wrong).' },
       { section: 'Menu' },
       { option: 'menuBackgroundMode', text: 'Menu Background' },
@@ -468,8 +499,9 @@ export const settingsTabs: SettingsTab[] = [
       { section: 'Performance', anchor: 'renderer-advanced' },
       { option: 'rendererWorldPerformance', text: 'World Performance', requiresRestartWhenInGame: true },
       { option: 'rendererSmartCull' },
+      { option: 'renderEntities' },
       { option: 'keepChunksDistance', max: 5, unit: '', text: 'Keep Chunks Distance', tooltip: 'Additional distance to keep the chunks loading before unloading them by marking them as too far' },
-      custom('Graphics Backend', () => <BackendRow />, 'renderer three.js'),
+      { option: 'farLandDistance', disableIf: ['farLand', false] },
       { section: 'Lighting' },
       { option: 'dayCycleAndLighting', text: 'Day Cycle' },
       { option: 'newVersionsLighting' },
@@ -494,7 +526,8 @@ export const settingsTabs: SettingsTab[] = [
       { section: 'Display', anchor: 'interface' },
       { option: 'guiScale', max: 4, min: 1, unit: '', delayApply: true, text: 'GUI Scale', tooltip: 'Size of the whole interface. Applies when you release the slider.' },
       { option: 'highlightBlockColor', text: 'Block Highlight Color' },
-      { option: 'showMinimap', text: 'Minimap', requiresRestart: true },
+      { option: 'showMinimap', text: 'Minimap' },
+      { option: 'waypointsInWorld', text: 'Waypoints in the World', tooltip: 'Shows the waypoints of the map in the world, with their distance.' },
       { section: 'First Person' },
       { option: 'viewBobbing', text: 'View Bobbing', tooltip: 'The camera sways while walking.' },
       { option: 'showHand', text: 'Show Hand' },
@@ -639,7 +672,7 @@ export const settingsTabs: SettingsTab[] = [
     items: [
       { section: 'VR', anchor: 'VR' },
       custom('VR note', () => <div className={schemeStyles.note}>{translate('Play in VR from the browser of your headset (WebXR).')}</div>),
-      { option: 'vrSupport', tooltip: 'Only offers VR: shows a button to enter it when a headset is available. It does not switch VR on by itself.' },
+      { option: 'vrSupport', tooltip: 'Only offers VR: shows a button to enter it when a headset is available. It does not switch VR on by itself. Needs a WebGL renderer: Auto picks one in headset browsers, on a PC with a headset choose it under Graphics.' },
       { option: 'vrPageGameRendering', text: 'Page Game Rendering', tooltip: 'Wether to continue rendering page even when vr is active.' },
     ],
   },

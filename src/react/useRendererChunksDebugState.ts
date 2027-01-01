@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useUtilsEffect } from '@zardoy/react-util'
-import type { ThreeJsBackendMethods } from 'minecraft-renderer/src/three/graphicsBackendBase'
-import { WorldRendererThree } from 'minecraft-renderer/src/three/worldRendererThree'
+import type { ThreeJsBackendMethods } from 'minecraft-renderer/src/webgl/graphicsBackendBase'
+import { WorldRendererThree } from 'minecraft-renderer/src/webgl/worldRendererThree'
 import { appViewer } from '../appViewer'
 
 export type RendererChunksDebugState = {

@@ -9,7 +9,8 @@ declare namespace NodeJS {
     /** slim single file build, see rsbuild.config.ts */
     SLIM_BUILD?: 'true' | 'false'
     WS_PORT?: string
-    DISABLE_SERVICE_WORKER?: 'true' | 'false'
+    /** offline support, off by default */
+    ENABLE_SERVICE_WORKER?: 'true' | 'false'
     CONFIG_JSON_SOURCE?: 'BUNDLED' | 'REMOTE'
     LOCAL_CONFIG_FILE?: string
     CONFIG_JSON?: string

@@ -1,11 +1,11 @@
-import { createContext, useContext, useEffect, useId, useMemo, useRef, type Dispatch, type SetStateAction } from 'react'
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useSnapshot } from 'valtio'
 import { noCase } from 'change-case'
 import { titleCase } from 'title-case'
 import { rendererOptionPerformanceLevel, RENDERER_OPTIONS_META, RENDERER_PERFORMANCE_LEVEL_LABELS } from 'minecraft-renderer/src/graphicsBackend/rendererDefaultOptions'
 import { defaultOptions, disabledSettings, options, optionsAtPageLoad, resetSelectedOptions } from '../../optionsStorage'
 import { optionsMeta, type OptionPossibleValues } from '../../defaultOptions'
-import { miscUiState } from '../../globalState'
+import { activeModalStack, miscUiState } from '../../globalState'
 import { appStorage } from '../appStorageProvider'
 import FlatButton from '../ui/FlatButton'
 import Slider from '../Slider'
@@ -319,7 +319,11 @@ export const OptionRow = ({ item }: { item: OptionItem }) => {
   const pendingReload = differsFromPageLoad(item.option, value) &&
     !!(item.requiresRestart ?? meta?.requiresRestart ?? (item.requiresRestartWhenInGame && gameLoaded))
   const perfLevel = RENDERER_OPTIONS_META[item.option]?.performance ? rendererOptionPerformanceLevel(item.option as any, value) : undefined
-  const cost = perfLevel ? { level: perfLevel, note: RENDERER_OPTIONS_META[item.option]!.performance!.note } : undefined
+  const { unstableAbove } = item
+  const cost = unstableAbove && typeof value === 'number' && value > unstableAbove.value ? { level: 'unstable', note: unstableAbove.note }
+    : perfLevel ? { level: perfLevel, note: RENDERER_OPTIONS_META[item.option]!.performance!.note } : undefined
+  // the slider keeps its own position while it is dragged: a new key puts it back until a value is accepted
+  const [sliderKey, setSliderKey] = useState(0)
   const choices = useMemo(() => normalizeChoices(item.possibleValues ?? meta?.possibleValues), [item.option])
   const description = disabledReason ? `${getItemDescription(item) ?? ''}${getItemDescription(item) ? '\n' : ''}${translate(disabledReason)}` : getItemDescription(item)
 
@@ -348,6 +352,7 @@ export const OptionRow = ({ item }: { item: OptionItem }) => {
       const max = item.max ?? meta?.max ?? 100
       const unit = item.unit ?? meta?.unit ?? '%'
       control = <SliderControl
+        key={sliderKey}
         data-setting={item.option}
         value={value as number}
         min={min}
@@ -355,8 +360,15 @@ export const OptionRow = ({ item }: { item: OptionItem }) => {
         unit={item.valueText ? '' : unit}
         valueDisplay={item.valueText?.(value as number)}
         disabledReason={disabledReason}
-        updateOnDragEnd={item.delayApply}
-        updateValue={v => {
+        updateOnDragEnd={item.delayApply || !!unstableAbove}
+        updateValue={async v => {
+          if (unstableAbove && v > unstableAbove.value && (value as number) <= unstableAbove.value) {
+            // the slider reports a release twice (pointer up, then lost capture)
+            if (activeModalStack.at(-1)?.reactType === 'general-select') return
+            // back first: closing the question with Escape never answers it
+            setSliderKey(key => key + 1)
+            if (!await showOptionsModal(unstableAbove.note, [`Use ${v} anyway`])) return
+          }
           options[item.option] = v as never
           item.onChange?.(v)
         }}

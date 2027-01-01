@@ -2,6 +2,8 @@
 // Please do not change this file!
 interface CssExports {
   actionButton: string;
+  activeApi: string;
+  activeApiFast: string;
   advancedCount: string;
   advancedToggle: string;
   body: string;
@@ -16,10 +18,12 @@ interface CssExports {
   costHeavy: string;
   costLight: string;
   costModerate: string;
+  costUnstable: string;
   cost_free: string;
   cost_heavy: string;
   cost_light: string;
   cost_moderate: string;
+  cost_unstable: string;
   danger: string;
   deviceTier: string;
   deviceTierLow: string;

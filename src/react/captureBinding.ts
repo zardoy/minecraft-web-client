@@ -26,10 +26,19 @@ const swallowRepeats = (code: string) => {
   window.addEventListener('keyup', stop, true)
 }
 
+/** The click event that follows the bound mouse button must not press something in the screen below */
+const swallowClick = () => {
+  const events = ['click', 'auxclick', 'contextmenu']
+  for (const event of events) window.addEventListener(event, swallow, true)
+  setTimeout(() => {
+    for (const event of events) window.removeEventListener(event, swallow, true)
+  })
+}
+
 /**
- * Reads the next key, key with a modifier (`Control+KeyF`) or side mouse button straight from the browser, before the
+ * Reads the next key, key with a modifier (`Control+KeyF`) or mouse button (`Mouse0`) straight from the browser, before the
  * game controls and the screens get it: those skip keys typed into a focused input and can hold keys whose release they missed.
- * With `keyboard: false` only Escape is handled. Returns a function that stops reading.
+ * With `keyboard: false` only Escape is handled. Clicks on a button (Cancel) and taps work as usual. Returns a function that stops reading.
  */
 export const captureBinding = ({ keyboard, onBinding, onCancel }: {
   keyboard: boolean
@@ -61,23 +70,37 @@ export const captureBinding = ({ keyboard, onBinding, onCancel }: {
     // not swallowed: the controls still have to see the release of a key pressed before the capture
     if (loneModifier && e.code === loneModifier) onBinding(e.code)
   }
-  const isSideButton = (e: MouseEvent) => e.button > 2
+  // taps also send mouse events
+  let isTouch = false
+  const onPointerDown = (e: PointerEvent) => {
+    isTouch = e.pointerType === 'touch'
+  }
+  let pressedButton: number | undefined
   const onMouseDown = (e: MouseEvent) => {
-    if (isSideButton(e)) swallow(e)
+    const isSideButton = e.button > 2
+    if (!isSideButton && (!keyboard || isTouch || (e.target as Element).closest?.('button'))) return
+    swallow(e)
+    pressedButton = e.button
   }
   const onMouseUp = (e: MouseEvent) => {
-    if (!isSideButton(e)) return
+    // a release alone belongs to a press from before the capture
+    if (e.button !== pressedButton) return
+    pressedButton = undefined
     swallow(e) // also keeps the browser from going back
-    if (keyboard) onBinding(`Mouse${e.button}`)
+    if (!keyboard) return
+    swallowClick()
+    onBinding(`Mouse${e.button}`)
   }
 
   window.addEventListener('keydown', onKeyDown, true)
   window.addEventListener('keyup', onKeyUp, true)
+  window.addEventListener('pointerdown', onPointerDown, true)
   window.addEventListener('mousedown', onMouseDown, true)
   window.addEventListener('mouseup', onMouseUp, true)
   return () => {
     window.removeEventListener('keydown', onKeyDown, true)
     window.removeEventListener('keyup', onKeyUp, true)
+    window.removeEventListener('pointerdown', onPointerDown, true)
     window.removeEventListener('mousedown', onMouseDown, true)
     window.removeEventListener('mouseup', onMouseUp, true)
   }

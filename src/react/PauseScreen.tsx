@@ -18,7 +18,7 @@ import {
 } from '../globalState'
 import { fsState } from '../loadSave'
 import { disconnect } from '../flyingSquidUtils'
-import { pointerLock } from '../utils'
+import { canFullscreen, goFullscreen, pointerLock } from '../utils'
 import { setLoadingScreenStatus } from '../appStatus'
 import { closeWan, openToWanAndCopyJoinLink, getJoinLink } from '../localServerMultiplayer'
 import { collectFilesToCopy, fileExistsAsyncOptimized, mkdirRecursive, uniqueFileNameFromWorldName } from '../browserfs'
@@ -26,6 +26,7 @@ import { appQueryParams } from '../appParams'
 import { downloadPacketsReplay, packetsRecordingState } from '../packetsReplay/packetsReplayLegacy'
 import { options } from '../optionsStorage'
 import { joinVoiceChat, leaveVoiceChat } from '../voice/voiceChat'
+import { togglePerspective } from '../mineflayer/playerState'
 import { openEmailBugReport, openGithubBugReport } from '../bugReport'
 import { useIsModalActive } from './utilsApp'
 import { showOptionsModal } from './SelectOption'
@@ -157,12 +158,24 @@ const splitByCopySize = (files: string[], copySize = 15) => {
   }, [])
 }
 
+const PERSPECTIVE_NAMES = {
+  first_person: 'View: 1st Person',
+  third_person_back: 'View: Behind',
+  third_person_front: 'View: Front',
+}
+
+/** F5 for those without a keyboard. The game goes on behind the menu, so the change is seen at once */
+const PerspectiveButton = () => {
+  const { perspective } = useSnapshot(appViewer.playerState.reactive)
+  return <Button title={PERSPECTIVE_NAMES[perspective]} icon={pixelartIcons.eye} onClick={togglePerspective} />
+}
+
 export default () => {
   const lockConnect = appQueryParams.lockConnect === 'true'
   const isModalActive = useIsModalActive('pause-screen')
   const fsStateSnap = useSnapshot(fsState)
   const activeModalStackSnap = useSnapshot(activeModalStack)
-  const { singleplayer, wanOpened, wanOpening } = useSnapshot(miscUiState)
+  const { singleplayer, wanOpened, wanOpening, fullscreen } = useSnapshot(miscUiState)
   const { noConnection } = useSnapshot(gameAdditionalState)
   const { active: packetsReplaceActive, hasRecordedPackets: packetsReplaceHasRecordedPackets } = useSnapshot(packetsRecordingState)
   const { displayRecordButton: displayPacketsButtons } = useSnapshot(options)
@@ -236,6 +249,14 @@ export default () => {
 
   return <Screen title='Game Menu'>
     <div style={{ position: 'fixed', top: '5px', left: 'calc(env(safe-area-inset-left) + 5px)', display: 'flex', flexDirection: 'column', gap: '5px' }}>
+      {canFullscreen() && (
+        <Button
+          title={fullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
+          icon={pixelartIcons.scale}
+          onClick={async () => goFullscreen(true)}
+        />
+      )}
+      <PerspectiveButton />
       {/* the only action is saving a local world to browser memory: nothing to show on a server or an in-memory save */}
       {!fsStateSnap.inMemorySave && singleplayer && (
         <Button

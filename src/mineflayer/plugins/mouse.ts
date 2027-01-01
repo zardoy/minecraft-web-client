@@ -4,9 +4,9 @@ import { Block } from 'prismarine-block'
 import { getThreeJsRendererMethods } from 'minecraft-renderer/src/three/threeJsMethods'
 import { isGameActive, showModal } from '../../globalState'
 
-import { isCypress } from '../../standaloneUtils'
 import { playerState } from '../playerState'
 import { sendVideoInteraction, videoCursorInteraction } from '../../customChannels'
+import { isWindowFocused } from '../../core/windowFocus'
 
 function cursorBlockDisplay (bot: Bot) {
   const updateCursorBlock = (data?: { block: Block }) => {
@@ -52,7 +52,7 @@ export default (bot: Bot) => {
     allowInAirMining: true,
   }))
 
-  domListeners(bot)
+  releaseInactiveButtons(bot)
   cursorBlockDisplay(bot)
 
   otherListeners(bot)
@@ -90,43 +90,33 @@ const otherListeners = (bot: Bot) => {
   })
 }
 
-const domListeners = (bot: Bot) => {
-  const abortController = new AbortController()
-  document.addEventListener('mousedown', (e) => {
-    if (e.isTrusted && !document.pointerLockElement && !isCypress()) return
-    if (!isGameActive(true)) return
+/** `general.attackDestroy`: hit, mine */
+export const setAttacking = (pressed: boolean) => {
+  if (!pressed) bot.leftClickEnd()
+  else if (canInteract(true)) bot.leftClickStart()
+}
 
-    getThreeJsRendererMethods()?.onPageInteraction()
+/** `general.interactPlace`: use the item, place, open */
+export const setUsing = (pressed: boolean) => {
+  if (!pressed) bot.rightClickEnd()
+  else if (canInteract(false)) bot.rightClickStart()
+}
 
-    const videoInteraction = videoCursorInteraction()
-    if (videoInteraction) {
-      sendVideoInteraction(videoInteraction.id, videoInteraction.x, videoInteraction.y, e.button === 0)
-      return
-    }
+const canInteract = (isAttack: boolean) => {
+  if (!isGameActive(true)) return false
+  getThreeJsRendererMethods()?.onPageInteraction()
 
-    if (e.button === 0) {
-      bot.leftClickStart()
-    } else if (e.button === 2) {
-      bot.rightClickStart()
-    }
-  }, { signal: abortController.signal })
+  const videoInteraction = videoCursorInteraction()
+  if (!videoInteraction) return true
+  sendVideoInteraction(videoInteraction.id, videoInteraction.x, videoInteraction.y, isAttack)
+  return false
+}
 
-  document.addEventListener('mouseup', (e) => {
-    if (e.button === 0) {
-      bot.leftClickEnd()
-    } else if (e.button === 2) {
-      bot.rightClickEnd()
-    }
-  }, { signal: abortController.signal })
-
+const releaseInactiveButtons = (bot: Bot) => {
   bot.mouse.beforeUpdateChecks = () => {
-    if (!document.hasFocus() || !isGameActive(true)) {
+    if (!isWindowFocused() || !isGameActive(true)) {
       // deactive all buttons
       bot.mouse.buttons.fill(false)
     }
   }
-
-  bot.on('end', () => {
-    abortController.abort()
-  })
 }

@@ -299,7 +299,8 @@
   color: #f0a24a;
 }
 
-.cost_heavy {
+.cost_heavy,
+.cost_unstable {
   color: #ff6b6b;
 }
 
@@ -687,6 +688,22 @@
   filter: invert(1) hue-rotate(180deg) saturate(0.7);
   mix-blend-mode: screen;
   opacity: 0.85;
+}
+
+.activeApi {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 1px 4px;
+  color: #fff;
+  letter-spacing: 0;
+  text-transform: none;
+  border: 1px solid var(--settings-border);
+}
+
+.activeApiFast {
+  color: #ffd84a;
+  border-color: currentColor;
 }
 
 .note {

@@ -1,0 +1,226 @@
+/* Same look and colour variables as the settings screen, whose switch and choices are used here */
+
+.root {
+  --settings-bg: rgba(12, 12, 16, 0.92);
+  --settings-border: rgba(255, 255, 255, 0.14);
+  --settings-row-hover: rgba(255, 255, 255, 0.08);
+  --settings-text: #fff;
+  --settings-muted: #a8a8a8;
+  --settings-accent: #6cc349;
+  --settings-accent-bg: rgba(108, 195, 73, 0.18);
+  --settings-control-bg: #2b2b2b;
+  --settings-control-border: #5c5c5c;
+
+  align-items: center;
+  padding: 6px calc(6px + env(safe-area-inset-right) / 2) 6px calc(6px + env(safe-area-inset-left) / 2);
+  font-family: minecraft, mojangles, monospace;
+  line-height: 1;
+  color: var(--settings-text);
+  text-shadow: 1px 1px #000;
+  box-sizing: border-box;
+}
+
+.root * {
+  box-sizing: border-box;
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: min(100%, 340px);
+  container-type: inline-size;
+  max-height: 100%;
+  background: var(--settings-bg);
+  border: 1px solid var(--settings-border);
+  box-shadow: 0 0 0 1px #000;
+}
+
+/* one line for each command block */
+.panelWide {
+  width: min(100%, 460px);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 7px 6px;
+  font-size: 10px;
+  border-bottom: 1px solid var(--settings-border);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.place {
+  font-size: 8px;
+  color: var(--settings-muted);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-height: 0;
+  padding: 7px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: var(--thin-if-firefox);
+}
+
+.body[hidden] {
+  display: none;
+}
+
+.commandWrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.commandRow {
+  display: flex;
+  align-items: flex-start;
+  gap: 4px;
+}
+
+.command {
+  flex: 1;
+  min-width: 0;
+}
+
+.commandWrapped {
+  min-height: 60px;
+  max-height: 150px;
+}
+
+.pressed {
+  border-color: var(--settings-accent);
+  background: var(--settings-accent-bg);
+}
+
+/* over the rows below, so nothing moves while typing */
+.completions {
+  position: absolute;
+  z-index: 5;
+  top: 100%;
+  left: 0;
+  max-width: 100%;
+  max-height: 76px;
+  overflow-y: auto;
+  font-size: 9px;
+  background: #111;
+  border: 1px solid #fff;
+  border-top: none;
+  scrollbar-width: var(--thin-if-firefox);
+}
+
+.completion {
+  padding: 3px 5px;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+
+.completion:hover,
+.completionActive {
+  color: var(--settings-accent);
+  background: var(--settings-row-hover);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 16px;
+  font-size: 9px;
+}
+
+.rowLabel {
+  flex-shrink: 0;
+}
+
+.rowControl {
+  display: flex;
+  flex: 0 1 200px;
+  justify-content: flex-end;
+  min-width: 0;
+}
+
+.hint {
+  font-size: 8px;
+  line-height: 1.3;
+  color: var(--settings-muted);
+}
+
+.output {
+  flex-shrink: 0;
+  max-height: 44px;
+  padding: 4px;
+  overflow-y: auto;
+  font-size: 8px;
+  line-height: 1.3;
+  color: var(--settings-muted);
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  user-select: text;
+  background: rgba(255, 255, 255, 0.04);
+  scrollbar-width: var(--thin-if-firefox);
+}
+
+.failed {
+  color: #ff8a8a;
+}
+
+.footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 4px;
+  padding: 4px;
+  border-top: 1px solid var(--settings-border);
+}
+
+.footerButton {
+  min-width: 70px;
+}
+
+/* touch: rows and suggestions are big enough for a finger */
+@media (pointer: coarse) {
+  .completion {
+    padding: 6px 5px;
+  }
+
+  .row {
+    min-height: 20px;
+  }
+}
+
+/* the window does not have its full width (phone portrait): one type below the other */
+@container (max-width: 335px) {
+  .rowControl {
+    flex: 0 0 55%;
+  }
+
+  .typeRow {
+    align-items: flex-start;
+  }
+
+  .typeRow .rowLabel {
+    padding-top: 6px;
+  }
+
+  .typeRow :global(.settings-segmented) {
+    flex-direction: column;
+    height: auto;
+  }
+
+  .typeRow :global(.settings-segmented) > button {
+    flex: none;
+    width: 100%;
+    height: 20px;
+    margin: -1px 0 0;
+  }
+}

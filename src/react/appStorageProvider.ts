@@ -2,6 +2,7 @@ import { proxy, ref, subscribe } from 'valtio'
 import { UserOverridesConfig } from 'contro-max/build/types/store'
 import { subscribeKey } from 'valtio/utils'
 import { AppConfig } from '../appConfig'
+import { addMouseButtons } from '../keybindingsMigration'
 import { CustomCommand } from './KeybindingsCustom'
 import { AuthenticatedAccount } from './serversStorage'
 import type { BaseServerInfo } from './AddServerOrConnect'
@@ -47,7 +48,11 @@ type StorageData = {
   customCommands: Record<string, CustomCommand> | undefined
   username: string | undefined
   keybindings: UserOverridesConfig | undefined
+  /** the keybindings were saved (or migrated) after the mouse buttons became a part of them */
+  keybindingsHaveMouse: boolean | undefined
   changedSettings: any
+  /** a saved render distance is the player's own choice (the default used to be saved too) */
+  renderDistanceIsChosen: boolean | undefined
   proxiesData: SavedProxiesData | undefined
   serversHistory: ServerHistoryEntry[]
   authenticatedAccounts: AuthenticatedAccount[]
@@ -61,7 +66,9 @@ const cookieStoreKeys: Array<keyof StorageData> = [
   'customCommands',
   'username',
   'keybindings',
+  'keybindingsHaveMouse',
   'changedSettings',
+  'renderDistanceIsChosen',
   'serversList',
 ]
 
@@ -210,7 +217,9 @@ const defaultStorageData: StorageData = {
   customCommands: undefined,
   username: undefined,
   keybindings: undefined,
+  keybindingsHaveMouse: undefined,
   changedSettings: {},
+  renderDistanceIsChosen: undefined,
   proxiesData: undefined,
   serversHistory: [],
   authenticatedAccounts: [],
@@ -325,6 +334,11 @@ const restoreStorageData = () => {
         console.error(`Failed to parse stored value for ${key}:`, e)
       }
     }
+  }
+
+  if (!appStorage.keybindingsHaveMouse) {
+    if (appStorage.keybindings) appStorage.keybindings = addMouseButtons(appStorage.keybindings)
+    appStorage.keybindingsHaveMouse = true
   }
 }
 

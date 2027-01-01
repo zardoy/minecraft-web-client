@@ -137,7 +137,6 @@ export const miscUiState = proxy({
   usingGamepadInput: false,
   appConfig: null as AppConfig | null,
   displaySearchInput: false,
-  displayFullmap: false,
   fullscreen: false,
   /** User opted in to portrait→landscape CSS rotation (`body.rotated`). */
   displayRotationEnabled: false,

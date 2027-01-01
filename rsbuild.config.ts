@@ -9,8 +9,7 @@ import childProcess from 'child_process'
 import fs from 'fs'
 import fsExtra from 'fs-extra'
 import { promisify } from 'util'
-import { generateSW } from 'workbox-build'
-import { getSwAdditionalEntries } from './scripts/build'
+import { generateServiceWorker } from './scripts/serviceWorker/generate'
 import { appAndRendererSharedConfig } from './rsbuildSharedConfig'
 import { genLargeDataAliases } from './scripts/genLargeDataAliases'
 // @ts-ignore
@@ -23,6 +22,7 @@ import supportedVersions from './src/supportedVersions.mjs'
 import { startWsServer } from './scripts/wsServer'
 import { applyWatermarkPackagesToConfig } from './scripts/watermarkLockfilePins'
 import { copyMesherArtifacts } from './scripts/copyMesherWorkers'
+import { buildWorldgenWorker } from './scripts/buildWorldgenWorker'
 
 const SINGLE_FILE_BUILD = process.env.SINGLE_FILE_BUILD === 'true'
 /** smaller single file build (`pnpm build-single-file-slim`): clipped Minecraft versions, only the structures of SLIM_STRUCTURES (no villages, ...) in the bundled worldgen data, no voice chat, no polyfills */
@@ -53,7 +53,8 @@ const buildDisplayDate = `${String(buildTime.getDate()).padStart(2, '0')}.${Stri
 const minecraftRendererVersion = require('minecraft-renderer/package.json').version as string
 
 const dev = process.env.NODE_ENV === 'development'
-const disableServiceWorker = process.env.DISABLE_SERVICE_WORKER === 'true'
+// off by default: a self-hosted copy should show a new build right away, without anything saved in the browser
+const enableServiceWorker = process.env.ENABLE_SERVICE_WORKER === 'true'
 
 let releaseTag
 let releaseLink
@@ -212,7 +213,7 @@ const appConfig = defineConfig({
             'process.env.RELEASE_TAG': JSON.stringify(releaseTag),
             'process.env.RELEASE_LINK': JSON.stringify(releaseLink),
             'process.env.RELEASE_CHANGELOG': JSON.stringify(releaseChangelog),
-            'process.env.DISABLE_SERVICE_WORKER': JSON.stringify(disableServiceWorker),
+            'process.env.ENABLE_SERVICE_WORKER': JSON.stringify(enableServiceWorker),
             'process.env.INLINED_APP_CONFIG': JSON.stringify(configSource === 'BUNDLED' ? configJson : null),
             'process.env.ENABLE_COOKIE_STORAGE': JSON.stringify(process.env.ENABLE_COOKIE_STORAGE || true),
             'process.env.COOKIE_STORAGE_PREFIX': JSON.stringify(process.env.COOKIE_STORAGE_PREFIX || ''),
@@ -323,14 +324,8 @@ const appConfig = defineConfig({
                         wasmPath: path.join(rendererRoot, 'src/wasm-mesher/runtime-build/wasm_mesher_bg.wasm'),
                     })
                     const copiedBase = copiedMesher.map(file => path.basename(file))
-                    if (!copiedBase.includes('mesher.js')) {
-                        throw new Error('mesher.js not found')
-                    }
-                    if (!copiedBase.includes('lightOwnerWorker.js')) {
-                        throw new Error('lightOwnerWorker.js not found: rebuild/install minecraft-renderer with zardoy/minecraft-renderer#96 before building this client')
-                    }
-                    if (!copiedBase.includes('wasm_mesher_bg.wasm')) {
-                        console.warn('wasm_mesher_bg.wasm not found')
+                    for (const name of ['mesherWasm.js', 'worldWorker.js', 'wasm_mesher_bg.wasm']) {
+                        if (!copiedBase.includes(name)) throw new Error(`${name} not found in minecraft-renderer: rebuild or reinstall it`)
                     }
                     fs.writeFileSync('./dist/version.txt', buildingVersion, 'utf-8')
 
@@ -367,7 +362,15 @@ const appConfig = defineConfig({
                             const resizedImage = (await (sharp('./assets/favicon.png') as any).resize(64).toBuffer()).toString('base64')
                             html = html.replace('favicon.png', `data:image/png;base64,${resizedImage}`)
                             html = html.replace('src="./loading-bg.jpg"', `src="data:image/png;base64,${fs.readFileSync('./assets/loading-bg.jpg', 'base64')}"`)
-                            html += '<script id="mesher-worker-code">' + fs.readFileSync('./dist/mesher.js', 'utf8') + '</script>'
+                            // the workers the renderer starts by name (it reads `<name>-worker-code`). The wasm binary goes in as base64, the workers get it as a data: URL.
+                            for (const worker of ['mesherWasm', 'worldWorker']) {
+                                html += `<script id="${worker}-worker-code">` + fs.readFileSync(`./dist/${worker}.js`, 'utf8') + '</script>'
+                            }
+                            // the world generator: without its worker every new chunk blocked the main thread for 100-600 ms
+                            if (!SLIM_BUILD) html += `<script id="worldgen-worker-code">${await buildWorldgenWorker()}</script>`
+                            // the WebGPU Offscreen renderer; it gets the two workers above from the page. Not in the slim build, which does not offer it (appViewerLoad.ts)
+                            if (!SLIM_BUILD) html += `<script id="webgpuWorker-worker-code">${fs.readFileSync('./dist/webgpuWorker.js', 'utf8')}</script>`
+                            html += `<script type="application/json" id="mesher-wasm">"${fs.readFileSync('./dist/wasm_mesher_bg.wasm', 'base64')}"</script>`
                             // basic sounds (hurt, steps, place / break, one music track), read by src/sounds/embeddedSounds.ts
                             const embeddedSounds = await buildEmbeddedSounds()
                             if (embeddedSounds) html += `<script type="application/json" id="embedded-sounds">${embeddedSounds}</script>`
@@ -383,21 +386,15 @@ const appConfig = defineConfig({
                             // write output file size
                             console.log('single file size', (fs.statSync(singleBuildHtml).size / 1024 / 1024).toFixed(2), 'mb')
                         } else {
-                            if (!disableServiceWorker) {
-                            const { count, size, warnings } = await generateSW({
-                                    // dontCacheBustURLsMatching: [new RegExp('...')],
-                                    globDirectory: 'dist',
-                                    skipWaiting: true,
-                                    clientsClaim: true,
-                                    additionalManifestEntries: getSwAdditionalEntries(),
-                                    globPatterns: [],
-                                    swDest: './dist/service-worker.js',
-                                })
-                            }
+                            generateServiceWorker('./dist', enableServiceWorker)
                         }
                     })
                 }
-                build.onBeforeStartDevServer(() => prep())
+                build.onBeforeStartDevServer(async () => {
+                    await prep()
+                    // a production build served on this port before could have left its worker in the browser
+                    generateServiceWorker('./dist', false)
+                })
             },
         },
     ],

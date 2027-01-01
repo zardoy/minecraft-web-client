@@ -58,6 +58,11 @@ However, it's known that these browsers have issues:
 
 **Vivaldi**: Disable Controls -> *Raw Input* in game settings if experiencing issues
 
+**Safari on iOS**: one frame is skipped every time a finger touches the screen, so the picture stops for about 33 ms instead of 17 ms. This comes from Safari and not from the game: an empty page that only draws a moving bar has it too (iPhone 14 Pro, iOS 26.5.2, December 2026: 27 of 28 taps). Lifting or moving the finger does not do it.
+
+- A drawing loop in a worker is not interrupted (0 of 28 taps on the same page), so *Graphics Backend* -> *WebGPU Offscreen* should avoid it. But Safari runs that loop on a timer, not in step with the screen, so it is not the default.
+- To check whether a newer iOS fixed it, open [`docs/ios-touch-frame-skip.html`](docs/ios-touch-frame-skip.html) on the phone (for example `npx serve docs` and the address of your computer) and tap ten times. It counts the taps with a skipped frame, on the main thread and in a worker. Fixed means 0 on the main thread.
+
 ### Versions Support
 
 Server versions 1.8 - 1.21.5 are supported.
@@ -116,6 +121,8 @@ Public deployments (e.g. GitHub Pages) ship without your private TCP endpoint; f
 Use Docker when you want a reproducible install without local Node/pnpm setup (see [CONTRIBUTING.md](./CONTRIBUTING.md) only if you build from source).
 
 **[Dockerfile](./Dockerfile)** — production image: **your own full game copy (web client) + proxy** in one process. Good when you host the full stack yourself.
+
+Offline use in the browser (a service worker that saves the client after the first visit) is off by default. Turn it on with `--build-arg ENABLE_SERVICE_WORKER=true`, or `ENABLE_SERVICE_WORKER=true pnpm build` without Docker. Turning it off again later is safe: the next build removes it from the browsers that have it.
 
 For **proxy only**, use **[mwc-proxy](https://github.com/zardoy/mwc-proxy)** (including its Docker options) instead of maintaining a second image in this repo.
 

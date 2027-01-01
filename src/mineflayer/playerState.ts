@@ -224,7 +224,8 @@ export class PlayerStateControllerMain {
         hasSkyLight = data.dimension.value.has_skylight.value
       } catch {}
       this.reactive.lightingDisabled = bot.game.dimension === 'the_nether' || bot.game.dimension === 'the_end' || !hasSkyLight
-      let cardinalLight = 'default'
+      // since 1.19 the packet only has the name of the dimension
+      let cardinalLight = bot.game.dimension === 'the_nether' ? 'nether' : 'default'
       try {
         cardinalLight = data.dimension.value.effects.value === 'minecraft:the_nether' ? 'nether' : 'default'
       } catch {}
@@ -588,3 +589,11 @@ export const playerState = new PlayerStateControllerMain()
 window.playerState = playerState
 
 startFovMultiplierUpdates()
+
+const PERSPECTIVES = ['first_person', 'third_person_back', 'third_person_front'] as const
+
+/** Own eyes, from behind, from the front, and again */
+export const togglePerspective = () => {
+  const { reactive } = playerState
+  reactive.perspective = PERSPECTIVES[(PERSPECTIVES.indexOf(reactive.perspective) + 1) % PERSPECTIVES.length]
+}

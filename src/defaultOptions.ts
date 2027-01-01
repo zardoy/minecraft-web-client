@@ -3,20 +3,17 @@ import {
   RENDERER_OPTIONS_META
 } from 'minecraft-renderer/src/graphicsBackend/rendererDefaultOptions'
 import { detectGpuRenderer, isWeakMobileGpu } from 'minecraft-renderer/src/graphicsBackend/gpuTier'
+import { defaultRenderDistance } from './renderDistanceDefault'
+import { currentDeviceInfo } from './worldgen/lowMemoryDevice'
 
 /** iPhone / iPad (an iPad asks for the desktop site and calls itself a Mac, but has a touch screen) */
 const isIosDevice = typeof navigator !== 'undefined' &&
   (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
-
-/**
- * Low-end phones (weak mobile GPU, and a weak CPU with it) start at render distance 2. Replay of a real play.mcraft.fun walk on a
- * Mali-G57 phone (60 FPS cap): render distance 3 had ~30 frames over 50 ms per minute and a hitch in a quarter of all seconds, render
- * distance 2 had 2 per minute (3 % of seconds) at 56 FPS. Players who set a render distance keep theirs.
- */
-const lowEndDevice = isWeakMobileGpu(detectGpuRenderer())
+const isAndroidDevice = typeof navigator !== 'undefined' && /android/i.test(navigator.userAgent)
 
 export const defaultOptions = {
-  renderDistance: lowEndDevice ? 2 : 3,
+  /** what the renderer can do is known only when it runs: `setRendererForDefaults` */
+  renderDistance: defaultRenderDistance(currentDeviceInfo(), { isWeakGpu: isWeakMobileGpu(detectGpuRenderer()), isWebgpu: false }),
   closeConfirmation: true,
   autoFullScreen: false,
   mouseRawInput: true,
@@ -49,8 +46,8 @@ export const defaultOptions = {
   debugLogNotFrequentPackets: false,
   unimplementedContainers: false,
   ...RENDERER_DEFAULT_OPTIONS,
-  /** keeping the frame for screenshots (F2) costs GPU work; iPhones and iPads skip it by default (Render > Advanced: Screenshot Buffer) */
-  preserveDrawingBuffer: !isIosDevice,
+  /** keeping the frame for screenshots (F2) costs GPU work (a full-screen copy on some mobile GPUs); phones and tablets skip it by default (Render > Advanced: Screenshot Buffer) */
+  preserveDrawingBuffer: !isIosDevice && !isAndroidDevice,
   enabledResourcepack: null as string | null,
   useVersionsTextures: 'latest',
   serverResourcePacks: 'prompt' as 'prompt' | 'always' | 'never',
@@ -121,7 +118,7 @@ export const defaultOptions = {
   autoSignEditor: true,
   wysiwygSignEditor: 'auto' as 'auto' | 'always' | 'never',
   showMinimap: 'never' as 'always' | 'singleplayer' | 'never',
-  minimapOptimizations: true,
+  waypointsInWorld: true,
   displayBossBars: true,
   disabledUiParts: [] as string[],
   neighborChunkUpdates: true,
@@ -236,7 +233,11 @@ export const optionsMeta: Partial<Record<keyof typeof defaultOptions, OptionMeta
   ...RENDERER_OPTIONS_META,
   activeRenderer: {
     possibleValues: [
-      ['threejs', 'Three.js (stable)'],
+      ['auto', 'Auto (WebGPU, else WebGL Blocking)'],
+      ['webgpu', 'WebGPU Blocking'],
+      ['webgpu-off-thread', 'WebGPU Offscreen (experimental)'],
+      ['threejs', 'WebGL Blocking'],
+      ['threejs-off-thread', 'WebGL Offscreen (experimental)'],
     ]
   },
   serverResourcePacks: {
