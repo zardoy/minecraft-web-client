@@ -13,6 +13,7 @@ import { options, watchValue } from './optionsStorage'
 import { reloadChunks } from './utils'
 import { miscUiState } from './globalState'
 import { isCypress } from './standaloneUtils'
+import { watchWindowFocus } from './core/windowFocus'
 
 subscribeKey(options, 'renderDistance', reloadChunks)
 
@@ -34,10 +35,7 @@ window.matchMedia('(pointer: coarse)').addEventListener('change', (e) => {
 export const watchOptionsAfterViewerInit = () => {
   subscribeRendererOptions(appViewer, options, {
     isCypress: isCypress(),
-    onRegisterFocusHandlers ({ onFocus, onBlur }) {
-      window.addEventListener('focus', onFocus)
-      window.addEventListener('blur', onBlur)
-    },
+    onRegisterFocusHandlers: ({ onFocus, onBlur }) => watchWindowFocus(onFocus, onBlur),
   })
 
   // VR prompt X sets inWorldRenderingConfig.vrSupport only; mirror to stored settings so it stays off.

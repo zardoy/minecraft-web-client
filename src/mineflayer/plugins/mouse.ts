@@ -6,6 +6,7 @@ import { isGameActive, showModal } from '../../globalState'
 
 import { playerState } from '../playerState'
 import { sendVideoInteraction, videoCursorInteraction } from '../../customChannels'
+import { isWindowFocused } from '../../core/windowFocus'
 
 function cursorBlockDisplay (bot: Bot) {
   const updateCursorBlock = (data?: { block: Block }) => {
@@ -113,7 +114,7 @@ const canInteract = (isAttack: boolean) => {
 
 const releaseInactiveButtons = (bot: Bot) => {
   bot.mouse.beforeUpdateChecks = () => {
-    if (!document.hasFocus() || !isGameActive(true)) {
+    if (!isWindowFocused() || !isGameActive(true)) {
       // deactive all buttons
       bot.mouse.buttons.fill(false)
     }
