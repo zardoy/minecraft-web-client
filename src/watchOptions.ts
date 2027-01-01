@@ -1,6 +1,7 @@
 // not all options are watched here
 
 import { subscribeKey } from 'valtio/utils'
+import { detectGpuRenderer, isWeakMobileGpu } from 'minecraft-renderer/src/graphicsBackend/gpuTier'
 import { isMobile } from 'minecraft-renderer/src/lib/simpleUtils'
 import {
   applyRendererEnableLighting,
@@ -66,13 +67,24 @@ export const watchOptionsAfterViewerInit = () => {
       bot.supportFeature('blockStateId')
     )
 
+    // play.mcraft.fun can announce rain and never tell its strength. Vanilla shows none then, here it belongs to the look of the spawn. Low-end
+    // phones go without: the drops take 1 ms of every frame there
+    const showsRainOfUnknownStrength = !isWeakMobileGpu(detectGpuRenderer())
+    let isStrengthKnown = false
     const updateRaining = () => {
       if (bot.isRaining !== undefined) {
-        // like vanilla: rain that was announced without a strength (play.mcraft.fun) is not visible, so it must not cost anything either
         //@ts-expect-error - rainState is not in the type definition yet
-        appViewer.inWorldRenderingConfig.isRaining = bot.isRaining && bot.rainState > 0
+        const hasStrength = bot.rainState > 0 || (!isStrengthKnown && showsRainOfUnknownStrength)
+        appViewer.inWorldRenderingConfig.isRaining = bot.isRaining && hasStrength
       }
     }
+    bot._client.on('game_state_change', packet => {
+      // a name or its number, depending on the version
+      const reason = String(packet.reason)
+      if (reason === 'start_raining' || reason === '1') isStrengthKnown = false
+      else if (reason === 'rain_level_change' || reason === '7') isStrengthKnown = true
+      updateRaining()
+    })
 
     updateRaining()
 
