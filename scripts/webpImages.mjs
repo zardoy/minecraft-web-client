@@ -4,8 +4,6 @@
 import fs from 'node:fs'
 import sharp from 'sharp'
 
-const MIN_BYTES = 4000
-
 /** @returns {Promise<{ html: string, before: number, after: number, count: number }>} */
 export const pngDataUrlsToWebp = async (html) => {
   const cache = new Map()
@@ -14,7 +12,7 @@ export const pngDataUrlsToWebp = async (html) => {
   let count = 0
   const re = /data:image\/png;base64,([A-Za-z0-9+/=]+)/g
   const found = new Set()
-  for (const m of html.matchAll(re)) if (m[1].length * 0.75 >= MIN_BYTES) found.add(m[1])
+  for (const m of html.matchAll(re)) found.add(m[1])
   for (const b64 of found) {
     const png = Buffer.from(b64, 'base64')
     // for lossless, quality is the compression effort of libwebp (the default 80 gives ~40% bigger files)
