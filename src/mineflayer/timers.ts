@@ -1,6 +1,6 @@
 import { subscribeKey } from 'valtio/utils'
 import { preventThrottlingWithSound } from '../core/timers'
-import { keepScreenOn } from '../keepScreenOn'
+import { keepScreenOn } from '../core/keepScreenOn'
 import { options } from '../optionsStorage'
 import { showNotification } from '../react/NotificationProvider'
 
