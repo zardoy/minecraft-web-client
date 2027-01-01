@@ -167,7 +167,7 @@ const PERSPECTIVE_NAMES = {
 /** F5 for those without a keyboard. The game goes on behind the menu, so the change is seen at once */
 const PerspectiveButton = () => {
   const { perspective } = useSnapshot(appViewer.playerState.reactive)
-  return <Button className="button" style={{ width: '98px' }} title='Change the camera view' onClick={togglePerspective}>{PERSPECTIVE_NAMES[perspective]}</Button>
+  return <Button title={PERSPECTIVE_NAMES[perspective]} icon={pixelartIcons.eye} onClick={togglePerspective} />
 }
 
 export default () => {
@@ -256,6 +256,7 @@ export default () => {
           onClick={async () => goFullscreen(true)}
         />
       )}
+      <PerspectiveButton />
       {/* the only action is saving a local world to browser memory: nothing to show on a server or an in-memory save */}
       {!fsStateSnap.inMemorySave && singleplayer && (
         <Button
@@ -301,10 +302,7 @@ export default () => {
     <div className={styles.pause_container}>
       <Button className="button" style={{ width: '204px' }} onClick={onReturnPress}>Back to Game</Button>
       <PauseLinkButtons />
-      <div className={styles.row}>
-        <Button className="button" style={{ width: '98px' }} onClick={() => openOptionsMenu('main')}>Options...</Button>
-        <PerspectiveButton />
-      </div>
+      <Button className="button" style={{ width: '204px' }} onClick={() => openOptionsMenu('main')}>Options...</Button>
       {serverSupportsVoice && (
         <Button
           className="button"
