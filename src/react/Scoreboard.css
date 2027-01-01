@@ -23,6 +23,17 @@
   }
 }
 
+.scoreboard-container.touch {
+  font-size: 0.4rem;
+}
+
+/* phones, also the wide ones in landscape */
+@media (max-width: 500px), (max-height: 500px) {
+  .scoreboard-container.touch {
+    font-size: 0.3rem;
+  }
+}
+
 .scoreboard-title {
   text-align: center;
 }
@@ -31,7 +42,13 @@
   display: flex;
 }
 
+/* rows without text and number are as high as the others: servers put empty ones between groups */
+.item-container::before {
+  content: '\200b';
+}
+
 .item-value {
   margin-left: auto;
+  padding-left: 1em;
   color: lightcoral;
 }

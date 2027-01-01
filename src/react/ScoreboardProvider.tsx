@@ -1,12 +1,13 @@
 import { useMemo, useState } from 'react'
 import Scoreboard from './Scoreboard'
 import type { ScoreboardItems } from './Scoreboard'
-
+import { useUsingTouch } from './utilsApp'
 
 export default function ScoreboardProvider () {
   const [title, setTitle] = useState('Scoreboard')
   const [items, setItems] = useState<ScoreboardItems>([])
   const [open, setOpen] = useState(false)
+  const touch = useUsingTouch()
 
   useMemo(() => { // useMemo instead of useEffect to register them asap and not after the initial dom render
     const updateSidebarScoreboard = () => {
@@ -37,6 +38,7 @@ export default function ScoreboardProvider () {
       title={title}
       items={items}
       open={open}
+      touch={Boolean(touch)}
     />
   )
 }
