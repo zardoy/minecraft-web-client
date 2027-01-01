@@ -30,7 +30,7 @@
 /* phones, also the wide ones in landscape */
 @media (max-width: 500px), (max-height: 500px) {
   .scoreboard-container.touch {
-    font-size: 0.3rem;
+    font-size: 0.35rem;
   }
 }
 
