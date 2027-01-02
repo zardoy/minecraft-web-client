@@ -28,6 +28,7 @@ import { options } from '../optionsStorage'
 import { joinVoiceChat, leaveVoiceChat } from '../voice/voiceChat'
 import { togglePerspective } from '../mineflayer/playerState'
 import { openEmailBugReport, openGithubBugReport } from '../bugReport'
+import { copyLog } from '../troubleshoot'
 import { useIsModalActive } from './utilsApp'
 import { showOptionsModal } from './SelectOption'
 import Button from './Button'
@@ -351,6 +352,7 @@ export default () => {
                 const options = [
                   'GitHub (please use it if you can)',
                   'Email',
+                  'Copy log',
                   ...((currentHost === 'mcraft.fun' || currentHost === 'ru.mcraft.fun') ? ['Try Beta Version'] : []),
                   // 'Use previous versions of client'
                 ]
@@ -365,6 +367,9 @@ export default () => {
                     openEmailBugReport()
                     break
                   }
+                  case 'Copy log':
+                    await copyLog()
+                    break
                   case 'Try Beta Version': {
                     if (currentHost === 'mcraft.fun') {
                       window.location.href = 'https://s.mcraft.fun'

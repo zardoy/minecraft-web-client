@@ -24,7 +24,7 @@ const rememberError = (text: string) => {
   if (recentErrors.length > MAX_ERRORS) recentErrors.shift()
 }
 
-const errorText = (error: unknown, fallback?: string) => {
+export const errorText = (error: unknown, fallback?: string) => {
   if (error instanceof Error) return `${error.name}: ${error.message}${error.stack ? ` @ ${error.stack.split('\n').slice(1, 3).map(s => s.trim()).join(' ')}` : ''}`
   return String(error ?? fallback ?? 'unknown error')
 }
